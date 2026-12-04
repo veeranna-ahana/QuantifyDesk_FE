@@ -69,3 +69,15 @@ export const getCategoryTimesheets = (projectcategoryCode) =>
   axiosInstance.get("/api/hrms/timesheets-by-category", {
     params: { projectcategory_code: projectcategoryCode },
   });
+
+/** Raw timesheet entries for one employee within a project category. */
+export const getEmployeeCategoryTimesheetDetails = (
+  employeeId,
+  projectcategoryCode,
+) =>
+  axiosInstance.get(
+    `/api/hrms/timesheets-app-dev-designation-employee-category/${encodeURIComponent(
+      employeeId,
+    )}/${encodeURIComponent(projectcategoryCode)}`,
+    { timeout: 30000 },
+  );
