@@ -71,27 +71,22 @@ export function useTimesheet(projectcategoryCode) {
     [rawRows],
   );
 
-  const rows = useMemo(
-    () =>
-      rawRows.filter((r) => {
-        if (applied.employee && r.employee_name !== applied.employee)
-          return false;
-        if (
-          applied.from &&
-          r.to_date &&
-          new Date(r.to_date) < new Date(applied.from)
-        )
-          return false;
-        if (
-          applied.to &&
-          r.from_date &&
-          new Date(r.from_date) > new Date(applied.to)
-        )
-          return false;
-        return true;
-      }),
-    [rawRows, applied],
-  );
+ const rows = useMemo(
+  () =>
+    rawRows.filter((r) => {
+      if (applied.employee && r.employee_name !== applied.employee)
+        return false;
+
+      // Containment: the timesheet's full range must sit inside [applied.from, applied.to]
+      if (applied.from && r.from_date && new Date(r.from_date) < new Date(applied.from))
+        return false;
+      if (applied.to && r.to_date && new Date(r.to_date) > new Date(applied.to))
+        return false;
+
+      return true;
+    }),
+  [rawRows, applied],
+);
 
   const isFiltered = Boolean(applied.employee || applied.from || applied.to);
   const apply = () => {
