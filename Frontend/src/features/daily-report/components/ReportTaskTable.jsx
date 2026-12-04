@@ -1,6 +1,8 @@
-import { Check, RotateCw, Zap } from "lucide-react";
+import { useState } from "react";
+import { Check, RotateCw,Eye, Zap } from "lucide-react";
 
 import { Badge } from "@/components/ui/Badge";
+import { NotesModal } from "./NotesModal";  
 import {
   Table,
   TableBody,
@@ -22,6 +24,7 @@ const COLUMNS = [
   "Planned Date",
   "Actual & Variance",
   "Remarks & Blockers",
+  
 ];
 
 function ClassificationBadge({ value }) {
@@ -89,7 +92,9 @@ function Remarks({ text }) {
 
 /** Task matrix inside one project card. */
 export function ReportTaskTable({ tasks }) {
+    const [notesTask, setNotesTask] = useState(null); 
   return (
+    <>
     <Table
       className="min-w-[1180px]"
       wrapperClassName="max-h-[420px] overflow-auto"
@@ -171,11 +176,31 @@ export function ReportTaskTable({ tasks }) {
               )}
             </TableCell>
             <TableCell className="min-w-[220px] text-[12px]">
-              <Remarks text={t.remarks} />
-            </TableCell>
+              {t.task_uuid ? (
+                <button
+                  type="button"
+                  onClick={() => setNotesTask(t)}
+                  className="shrink-0 rounded p-1 text-[#7458f5] hover:bg-[#7458f5]/10"
+                  title="View task notes"
+                  aria-label="View task notes"
+                >
+                  <Eye className="h-4 w-4" />
+                </button>
+              ) : (
+                <span className="text-ink-muted">—</span>
+              )}
+</TableCell>
           </TableRow>
         ))}
       </TableBody>
     </Table>
+      {notesTask && (
+        <NotesModal
+          taskUuid={notesTask.task_uuid}
+          taskName={notesTask.taskName}
+          onClose={() => setNotesTask(null)}
+        />
+      )}
+      </>
   );
 }
