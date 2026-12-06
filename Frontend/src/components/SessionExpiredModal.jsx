@@ -13,7 +13,8 @@ import { useEffect, useState } from "react";
 
 import { SESSION_EXPIRED_EVENT } from "@/shared/sessionExpiry";
 
-const UAT_HOME_URL = "http://20.204.44.218:8000/home";
+const UAT_HOME_URL =
+  import.meta.env.VITE_MYAHANA_PORTAL_URL || "https://lab.ahana.ai/myahana";
 
 export function SessionExpiredModal() {
   const [open, setOpen] = useState(false);

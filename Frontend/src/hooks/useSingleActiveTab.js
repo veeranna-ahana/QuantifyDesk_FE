@@ -5,10 +5,21 @@ const TAB_ID_KEY = "work-quantify:tab-id";
 const HEARTBEAT_MS = 15_000;
 const LEASE_MS = HEARTBEAT_MS * 3;
 
+export function releaseAllTabLeases() {
+  try {
+    Object.keys(localStorage)
+      .filter((k) => k.startsWith(STORAGE_LOCK_PREFIX))
+      .forEach((k) => localStorage.removeItem(k));
+  } catch {
+    // storage unavailable
+  }
+}
+
 function getTabId() {
   let tabId = sessionStorage.getItem(TAB_ID_KEY);
   if (!tabId) {
-    tabId = globalThis.crypto?.randomUUID?.() ||
+    tabId =
+      globalThis.crypto?.randomUUID?.() ||
       `${Date.now()}-${Math.random().toString(36).slice(2)}`;
     sessionStorage.setItem(TAB_ID_KEY, tabId);
   }
@@ -91,24 +102,31 @@ export function useSingleActiveTab(accountId) {
 
       if (navigator.locks?.request) {
         navigator.locks
-          .request(lockName, { mode: "exclusive", ifAvailable: true }, async (lock) => {
-            requestPending = false;
-            if (cancelled) return;
-            if (!lock) {
-              setStatus("blocked");
-              return;
-            }
+          .request(
+            lockName,
+            { mode: "exclusive", ifAvailable: true },
+            async (lock) => {
+              requestPending = false;
+              if (cancelled) return;
+              if (!lock) {
+                setStatus("blocked");
+                return;
+              }
 
-            active = true;
-            setStatus("active");
-            await new Promise((resolve) => {
-              releaseBrowserLock = resolve;
-            });
-          })
+              active = true;
+              setStatus("active");
+              await new Promise((resolve) => {
+                releaseBrowserLock = resolve;
+              });
+            },
+          )
           .catch((error) => {
             requestPending = false;
             if (!cancelled) {
-              console.error("Unable to acquire the application tab lock:", error);
+              console.error(
+                "Unable to acquire the application tab lock:",
+                error,
+              );
               setStatus("error");
             }
           });
