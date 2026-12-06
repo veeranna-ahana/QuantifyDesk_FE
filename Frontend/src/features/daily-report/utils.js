@@ -6,8 +6,7 @@ const GLOBAL_FILTERS = {
 
 const PROJECT_FILTERS = {
   "in-progress": (task) => task.status === "In Progress",
-  "last-completed": (task) =>
-    (task.classification || "").includes("LAST COMPLETED"),
+  "last-completed": (task) => task.isLastCompleted,
   "total-completed": (task) => task.status === "Completed",
   "not-started": (task) => task.status === "Not Started",
   blockers: (task) => task.isBlocker || task.status === "Blocked",
