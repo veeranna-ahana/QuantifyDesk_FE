@@ -1,3 +1,14 @@
+# Docker
+
+Build from the `QuantifyDesk_FE` repository root. The Vite app is under `Frontend/`; set `VITE_API_BASE_URL` to the backend URL reachable by the user's browser (the default is `http://localhost:5000`):
+
+```sh
+docker build --build-arg VITE_API_BASE_URL=http://localhost:5000 -t quantifydesk-fe .
+docker run --name quantifydesk-fe -p 8080:8080 quantifydesk-fe
+```
+
+The image serves the production build on port `8080` and falls back to `index.html` for client-side routes.
+
 # React + Vite
 
 This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
