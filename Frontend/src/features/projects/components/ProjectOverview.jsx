@@ -146,7 +146,7 @@ function PieChart({ members }) {
  *     project_code and HRMS's own project_code)
  *   - Risk (PMS has no project-level risk field, and we don't store one locally either)
  */
-export function ProjectOverview({ project, overview }) {
+export function ProjectOverview({ project, overview, totalTasks = 0 }) {
   const o = overview || EMPTY_OVERVIEW;
   const name = project?.project_name || "—";
   const code = project?.pms_id ? `PMS-${project.pms_id}` : "—";
@@ -174,7 +174,7 @@ export function ProjectOverview({ project, overview }) {
         <div>
           <h2 className="text-lg font-semibold text-ink-primary">{name}</h2>
           <p className="text-xs text-ink-secondary">
-            {code} · {o.total_units} Units
+            {code} · {totalTasks} Tasks
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -365,7 +365,7 @@ export function ProjectOverview({ project, overview }) {
               {[
                 "Team Member",
                 "Role",
-                "Units",
+                // "Units",
                 "Tasks",
                 "Completed",
                 "Pending",
@@ -403,9 +403,9 @@ export function ProjectOverview({ project, overview }) {
                 <TableCell className="text-ink-secondary">
                   {r.role || "—"}
                 </TableCell>
-                <TableCell className="font-semibold text-action-primary">
+                {/* <TableCell className="font-semibold text-action-primary">
                   {r.units}
-                </TableCell>
+                </TableCell> */}
                 <TableCell>{r.tasks}</TableCell>
                 <TableCell className="font-semibold text-badge-success-ink">
                   {r.completed}
@@ -422,7 +422,18 @@ export function ProjectOverview({ project, overview }) {
                 </TableCell>
                 <TableCell>{r.alloc_hours}h</TableCell>
                 <TableCell>{formatHours(r.logged_hours)}h</TableCell>
-                <TableCell className="text-ink-secondary">
+                <TableCell
+                  className={cn(
+                    "font-medium",
+                    r.variance_hours == null
+                      ? "text-ink-secondary"
+                      : Number(r.variance_hours) < 0
+                        ? "text-badge-success-ink"
+                        : Number(r.variance_hours) > 0
+                          ? "text-badge-danger-ink"
+                          : "text-ink-secondary",
+                  )}
+                >
                   {r.variance_hours ?? "—"}
                 </TableCell>
                 <TableCell>
