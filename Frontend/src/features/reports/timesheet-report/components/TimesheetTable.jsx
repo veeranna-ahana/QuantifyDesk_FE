@@ -217,7 +217,11 @@ function DetailSubTable({ records, loading, error }) {
   );
 }
 
-export function TimesheetTable({ records = [], loading = false }) {
+export function TimesheetTable({
+  records = [],
+  loading = false,
+  detailFilters = {},
+}) {
   const containerRef = useRef(null);
   const [isScrolled, setIsScrolled] = useState(false);
   const [expandedKey, setExpandedKey] = useState(null); // key -> bool
@@ -250,7 +254,7 @@ export function TimesheetTable({ records = [], loading = false }) {
 
     // Toggle off if same row clicked again; otherwise open the new one only.
     setExpandedKey((prev) => (prev === key ? null : key));
-    load(empId, cat);
+    load(empId, cat, detailFilters);
   };
 
   return (
@@ -327,7 +331,11 @@ export function TimesheetTable({ records = [], loading = false }) {
               const expandKey = `${record.employeeId}|${record.categoryCode}`;
               const isExpandable = !!record.employeeId && !!record.categoryCode;
               const isOpen = expandedKey === expandKey;
-              const detail = get(record.employeeId, record.categoryCode);
+              const detail = get(
+                record.employeeId,
+                record.categoryCode,
+                detailFilters,
+              );
 
               return (
                 <Fragment key={rowKey}>
