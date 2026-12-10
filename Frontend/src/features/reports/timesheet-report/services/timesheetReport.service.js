@@ -13,8 +13,9 @@ export const timesheetReportService = {
   // (one per employee + project category) for active Delivery employees whose
   // designation contains "Application Development". Same team scope as
   // project-wise-summary and resource-breakdown, so all 3 tabs now line up.
-  getReport: () =>
+  getReport: (filters = {}) =>
     axiosInstance.get("/api/hrms/timesheets-app-dev-designation-report", {
+      params: filters,
       timeout: 30000,
     }),
 
@@ -29,12 +30,16 @@ export const timesheetReportService = {
     axiosInstance.get("/api/hrms/resource-breakdown", { timeout: 30000 }),
   // GET /api/hrms/timesheets-app-dev-designation-employee-category/:empId/:categoryCode
   // Full raw timesheet entries for one employee + one project category.
-  getEmployeeCategoryTimesheetDetails: (employeeId, projectCategoryCode) =>
+  getEmployeeCategoryTimesheetDetails: (
+    employeeId,
+    projectCategoryCode,
+    filters = {},
+  ) =>
     axiosInstance.get(
       `/api/hrms/timesheets-app-dev-designation-employee-category/${encodeURIComponent(
         employeeId,
       )}/${encodeURIComponent(projectCategoryCode)}`,
-      { timeout: 30000 },
+      { params: filters, timeout: 30000 },
     ),
 
 };

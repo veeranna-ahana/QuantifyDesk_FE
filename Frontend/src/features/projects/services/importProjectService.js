@@ -65,19 +65,20 @@ export const updateImportProject = (projectInfoId, payload) =>
  * is project_info.sub_category — the same value entered in Step 1 of the Import Project wizard —
  * which is how HRMS timesheet rows get matched back to a Quantify project.
  */
-export const getCategoryTimesheets = (projectcategoryCode) =>
+export const getCategoryTimesheets = (projectcategoryCode, filters = {}) =>
   axiosInstance.get("/api/hrms/timesheets-by-category", {
-    params: { projectcategory_code: projectcategoryCode },
+    params: { projectcategory_code: projectcategoryCode, ...filters },
   });
 
 /** Raw timesheet entries for one employee within a project category. */
 export const getEmployeeCategoryTimesheetDetails = (
   employeeId,
   projectcategoryCode,
+  filters = {},
 ) =>
   axiosInstance.get(
     `/api/hrms/timesheets-app-dev-designation-employee-category/${encodeURIComponent(
       employeeId,
     )}/${encodeURIComponent(projectcategoryCode)}`,
-    { timeout: 30000 },
+    { params: filters, timeout: 30000 },
   );

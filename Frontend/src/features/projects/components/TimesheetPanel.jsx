@@ -19,6 +19,7 @@ import { statusVariant } from "@/lib/status";
 import { useEmployeeCategoryTimesheetDetails } from "../hooks/useEmployeeCategoryTimesheetDetails";
 import { useTimesheet } from "../hooks/useTimesheet";
 import { formatDayMonthYear } from "../utils/formatProjectDate";
+import { WeekdayDatePicker } from "./WeekdayDateInput"
 
 // One row per employee (aggregated across all their timesheet entries for this project
 // category) — this is the real shape GET /api/hrms/timesheets-by-category returns, not a
@@ -207,7 +208,7 @@ export function TimesheetPanel({ projectcategoryCode }) {
   const toggleEmployee = (employeeId) => {
     const key = `${employeeId}|${projectcategoryCode}`;
     setExpandedEmployee((current) => (current === key ? null : key));
-    load(employeeId, projectcategoryCode);
+    load(employeeId, projectcategoryCode, ts.filters);
   };
 
   if (!ts.hasCategory) {
@@ -232,23 +233,30 @@ export function TimesheetPanel({ projectcategoryCode }) {
             onChange={(e) => ts.setEmployee(e.target.value)}
             wrapperClassName="w-44"
           />
-          <Input
-            size="md"
-            type="date"
-            label="From"
-            value={ts.from}
-            onChange={(e) => ts.setFrom(e.target.value)}
-            wrapperClassName="w-40"
-          />
-          <Input
-            size="md"
-            type="date"
-            label="To"
-            value={ts.to}
-            onChange={(e) => ts.setTo(e.target.value)}
-            wrapperClassName="w-40"
-          />
-          <Button onClick={ts.apply}>Apply</Button>
+          <WeekdayDatePicker
+  onlyWeekday="monday"
+  label="From"
+  placeholder="Select Monday"
+  value={ts.from}
+  onChange={(iso) => ts.setFrom(iso)}
+  wrapperClassName="w-40"
+/>
+<WeekdayDatePicker
+  onlyWeekday="sunday"
+  label="To"
+  placeholder="Select Sunday"
+  value={ts.to}
+  onChange={(iso) => ts.setTo(iso)}
+  wrapperClassName="w-40"
+/>
+          <Button
+            onClick={() => {
+              setExpandedEmployee(null);
+              ts.apply();
+            }}
+          >
+            Apply
+          </Button>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <Badge variant="neutral" shape="chip" dot>
@@ -311,7 +319,11 @@ export function TimesheetPanel({ projectcategoryCode }) {
             ts.rows.map((r) => {
               const key = `${r.employee_id}|${projectcategoryCode}`;
               const isOpen = expandedEmployee === key;
-              const detail = get(r.employee_id, projectcategoryCode);
+              const detail = get(
+                r.employee_id,
+                projectcategoryCode,
+                ts.filters,
+              );
               return (
                 <Fragment key={r.employee_id}>
                   <TableRow>

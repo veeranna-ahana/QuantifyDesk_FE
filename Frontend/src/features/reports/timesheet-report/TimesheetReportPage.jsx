@@ -178,6 +178,7 @@ export function TimesheetReportPage() {
                 <TimesheetTable
                   records={report.records}
                   loading={report.loading}
+                  detailFilters={report.apiFilters}
                 />
               </div>
               <ReportPagination

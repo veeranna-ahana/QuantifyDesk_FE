@@ -38,10 +38,10 @@ export function useEmployeeCategoryTimesheetDetails() {
   const requests = useRef(new Map());
 
   const load = useCallback(
-    (employeeId, projectcategoryCode) => {
+    (employeeId, projectcategoryCode, filters = {}) => {
       if (!employeeId || !projectcategoryCode) return Promise.resolve();
 
-      const key = `${employeeId}|${projectcategoryCode}`;
+      const key = `${employeeId}|${projectcategoryCode}|${JSON.stringify(filters)}`;
       const existing = byKey[key];
       if (existing && !existing.loading && !existing.error) {
         return Promise.resolve();
@@ -60,6 +60,7 @@ export function useEmployeeCategoryTimesheetDetails() {
       const request = getEmployeeCategoryTimesheetDetails(
         employeeId,
         projectcategoryCode,
+        filters,
       )
         .then((response) => {
           const block = response?.data?.[0] || {};
@@ -95,8 +96,10 @@ export function useEmployeeCategoryTimesheetDetails() {
   );
 
   const get = useCallback(
-    (employeeId, projectcategoryCode) =>
-      byKey[`${employeeId}|${projectcategoryCode}`],
+    (employeeId, projectcategoryCode, filters = {}) =>
+      byKey[
+        `${employeeId}|${projectcategoryCode}|${JSON.stringify(filters)}`
+      ],
     [byKey],
   );
 

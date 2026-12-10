@@ -1,6 +1,6 @@
+import { useState, useRef, useEffect, useMemo } from "react";
 import { cn } from "@/lib/cn";
-import { DateRangeInput } from "./DateRangeInput";
-
+import { WeekdayDatePicker } from "../../../projects/components/WeekdayDateInput";
 // Native <select> popups render each option on one unwrapped line and let the
 // browser scroll it horizontally if it's too wide — which is why very long
 // project/category names were showing cut off at the *start* (scrolled a few
@@ -33,6 +33,7 @@ function ChevronDownIcon() {
   );
 }
 
+// --- CUSTOM SEARCHABLE SELECT (Inline Search) ---
 export function Select({
   label,
   value,
@@ -41,40 +42,125 @@ export function Select({
   onChange,
   className,
 }) {
+  const [isOpen, setIsOpen] = useState(false);
+  const [searchTerm, setSearchTerm] = useState("");
+  const dropdownRef = useRef(null);
+  const inputRef = useRef(null);
+
+  // Close on outside click
+  useEffect(() => {
+    function handleClickOutside(event) {
+      if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
+        setIsOpen(false);
+        setSearchTerm(""); // Reset search when closing
+      }
+    }
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, []);
+
+  // Focus the input when the dropdown opens
+  useEffect(() => {
+    if (isOpen && inputRef.current) {
+      inputRef.current.focus();
+    }
+  }, [isOpen]);
+
+  const selectedOption = options.find((opt) => opt.value === value);
+  
+  // If open, show what the user is typing. If closed, show the selected label or placeholder.
+  const displayValue = isOpen ? searchTerm : (selectedOption ? selectedOption.label : placeholder);
+
+  // Filter options based on search
+  const filteredOptions = useMemo(() => {
+    if (!searchTerm) return options;
+    const lowerSearch = searchTerm.toLowerCase();
+    return options.filter((opt) =>
+      String(opt.label).toLowerCase().includes(lowerSearch)
+    );
+  }, [options, searchTerm]);
+
+  const handleSelect = (selectedValue) => {
+    onChange({ target: { value: selectedValue } });
+    setIsOpen(false);
+    setSearchTerm("");
+  };
+
   return (
-    <label className={cn("flex flex-col gap-0.5", className)}>
+    <div
+      className={cn("relative flex flex-col gap-0.5", className)}
+      ref={dropdownRef}
+    >
       <span className="mb-0.5 whitespace-nowrap text-[12px] font-semibold leading-[14px] text-ink-secondary">
         {label}
       </span>
-      <span className="relative flex h-[36px] items-center">
-        <select
-          aria-label={label}
-          value={value}
-          onChange={onChange}
+
+      {/* Trigger / Search Input */}
+      <div className="relative flex h-[36px] w-full items-center">
+        <input
+          ref={inputRef}
+          type="text"
           className={cn(
-            "h-[36px] w-full appearance-none truncate rounded border border-line-field bg-surface-card py-0 pl-2.5 pr-6 text-[12px] font-normal leading-[14px] outline-none transition-[border-color,box-shadow] focus:border-action-primary focus:ring-2 focus:ring-action-primary-ring/40",
-            value ? "text-ink-primary" : "text-ink-muted",
+            "h-[36px] w-full appearance-none truncate rounded border border-line-field bg-surface-card pl-2.5 pr-8 text-[12px] font-normal leading-[14px] outline-none transition-[border-color,box-shadow] focus:border-action-primary focus:ring-2 focus:ring-action-primary-ring/40",
+            displayValue ? "text-ink-primary" : "text-ink-muted"
+          )}
+          placeholder={placeholder}
+          value={displayValue}
+          onChange={(e) => {
+            setSearchTerm(e.target.value);
+            if (!isOpen) setIsOpen(true);
+          }}
+          onClick={() => setIsOpen(true)}
+        />
+        
+        {/* Chevron Icon */}
+        <span
+          className={cn(
+            "pointer-events-none absolute right-2 flex h-4 w-4 items-center text-line-default transition-transform duration-200",
+            isOpen && "rotate-180"
           )}
         >
-          <option value="">{placeholder}</option>
-          {options.map((option) => (
-            <option
-              key={option.value}
-              value={option.value}
-              title={option.label}
-            >
-              {truncateLabel(option.label)}
-            </option>
-          ))}
-        </select>
-        <span className="pointer-events-none absolute right-2 top-1/2 flex h-4 w-4 -translate-y-1/2 items-center text-line-default">
           <ChevronDownIcon />
         </span>
-      </span>
-    </label>
+      </div>
+
+      {/* Dropdown Menu */}
+      {isOpen && (
+        <div className="absolute top-[100%] z-[999] mt-1 w-full rounded-md border border-line-field bg-surface-card shadow-lg">
+          <ul className="m-0 max-h-[200px] list-none overflow-y-auto p-1">
+            <li
+              className="cursor-pointer rounded px-2 py-1.5 text-[12px] text-ink-muted hover:bg-action-primary-soft"
+              onClick={() => handleSelect("")}
+            >
+              {placeholder}
+            </li>
+            {filteredOptions.length === 0 ? (
+              <li className="px-2 py-2 text-center text-[12px] text-ink-muted">
+                No results found
+              </li>
+            ) : (
+              filteredOptions.map((option) => (
+                <li
+                  key={option.value}
+                  onClick={() => handleSelect(option.value)}
+                  className={cn(
+                    "cursor-pointer truncate rounded px-2 py-1.5 text-[12px] text-ink-primary hover:bg-action-primary-soft",
+                    value === option.value && "bg-action-primary-soft font-semibold"
+                  )}
+                  title={option.label}
+                >
+                  {option.label}
+                </li>
+              ))
+            )}
+          </ul>
+        </div>
+      )}
+    </div>
   );
 }
 
+// --- MAIN FILTER COMPONENT ---
 export function FilterAndStatsCard({
   filters,
   onChange,
@@ -103,17 +189,23 @@ export function FilterAndStatsCard({
         placeholder="All Projects"
         onChange={update("project")}
       />
+      
       <Select
         label="Select Employee"
         className="w-[220px] flex-none"
         value={filters.employee}
-        options={employees.map((employee) => ({
-          value: employee.value ?? employee.id,
-          label: employee.label ?? employee.name,
-        }))}
+        options={employees.map((employee) => {
+          const id = employee.value ?? employee.employee_id ?? employee.id;
+          const name = employee.label ?? employee.employee_name ?? employee.name;
+          return {
+            value: id,
+            label: name && id ? `${name.trim()} (${id})` : (name || id || ""),
+          };
+        })}
         placeholder="Select Employee"
         onChange={update("employee")}
       />
+      
       <Select
         label="Category"
         className="w-[220px] flex-none"
@@ -125,11 +217,31 @@ export function FilterAndStatsCard({
         placeholder="All Categories"
         onChange={update("category")}
       />
-      <DateRangeInput
-        startDate={filters.startDate}
-        endDate={filters.endDate}
-        onChange={(range) => onChange((current) => ({ ...current, ...range }))}
+      
+      {/* DATE PICKERS */}
+      <WeekdayDatePicker
+        onlyWeekday="monday"
+        label="From Date"
+        placeholder="Select Monday"
+        value={filters.startDate || ""}
+        onChange={(isoDate) =>
+          onChange((current) => ({ ...current, startDate: isoDate }))
+        }
+        wrapperClassName="w-[160px] flex-none"
       />
+      
+      <WeekdayDatePicker
+        onlyWeekday="sunday"
+        label="To Date"
+        placeholder="Select Sunday"
+        value={filters.endDate || ""}
+        onChange={(isoDate) =>
+          onChange((current) => ({ ...current, endDate: isoDate }))
+        }
+        wrapperClassName="w-[160px] flex-none"
+      />
+
+      {/* BUTTONS */}
       <button
         type="button"
         className="inline-flex h-[36px] w-[88px] flex-none items-center justify-center rounded bg-action-primary px-3 text-[14px] font-semibold tracking-[0.6px] text-ink-on-primary transition-colors hover:bg-action-primary-hover"

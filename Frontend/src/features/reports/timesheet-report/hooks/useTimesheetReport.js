@@ -13,6 +13,8 @@ const EMPTY_FILTERS = {
   endDate: "",
 };
 
+const EMPTY_API_FILTERS = {};
+
 const dateOnly = (value) => (value ? String(value).slice(0, 10) : "");
 
 // The HRMS data arrives with HTML entities ("Automation &amp; Application"); show them as text
@@ -81,17 +83,56 @@ export function useTimesheetReport() {
   const [draftFilters, setDraftFilters] = useState(EMPTY_FILTERS);
   const [page, setPage] = useState(1);
   const [allRecords, setAllRecords] = useState([]);
+  const [optionRecords, setOptionRecords] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
+  const apiFilters = useMemo(() => {
+    if (
+      !filters.project &&
+      !filters.employee &&
+      !filters.category &&
+      !filters.startDate &&
+      !filters.endDate
+    ) {
+      return EMPTY_API_FILTERS;
+    }
+
+    const project = optionRecords.find(
+      (record) => record.projectCode === filters.project,
+    );
+    const employee = optionRecords.find(
+      (record) => record.employeeId === filters.employee,
+    );
+    return {
+      ...(project && filters.project
+        ? { project_name: project.projectName || filters.project }
+        : {}),
+      ...(employee && filters.employee
+        ? { employee_name: employee.employeeName || filters.employee }
+        : {}),
+      ...(filters.category
+        ? { projectcategory_name: filters.category }
+        : {}),
+      ...(filters.startDate ? { from_date: filters.startDate } : {}),
+      ...(filters.endDate ? { to_date: filters.endDate } : {}),
+    };
+  }, [filters, optionRecords]);
+
   useEffect(() => {
     let active = true;
-    timesheetReportService
-      .getReport()
-      .then((res) => {
-        if (!active) return;
+    Promise.resolve()
+      .then(() => {
+        if (!active) return null;
+        setLoading(true);
         setError(null);
-        setAllRecords((res.data ?? []).map(toRecord));
+        return timesheetReportService.getReport(apiFilters);
+      })
+      .then((res) => {
+        if (!active || !res) return;
+        const records = (res.data ?? []).map(toRecord);
+        setAllRecords(records);
+        if (Object.keys(apiFilters).length === 0) setOptionRecords(records);
       })
       .catch((err) => {
         if (!active) return;
@@ -110,7 +151,7 @@ export function useTimesheetReport() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [apiFilters]);
 
   const options = useMemo(() => {
     const projects = new Map();
@@ -123,7 +164,7 @@ export function useTimesheetReport() {
     // dropdown came up empty keying off categoryCode. projectcategory_name is the field that's
     // actually populated, so it's the filter's identity here.
     const categories = new Map();
-    allRecords.forEach((record) => {
+    optionRecords.forEach((record) => {
       if (record.projectCode)
         projects.set(
           record.projectCode,
@@ -145,24 +186,11 @@ export function useTimesheetReport() {
       employees: sorted(employees, "id"),
       categories: sorted(categories, "code"),
     };
-  }, [allRecords]);
-
-  const filteredRecords = useMemo(
-    () =>
-      allRecords.filter(
-        (record) =>
-          (!filters.project || record.projectCode === filters.project) &&
-          (!filters.employee || record.employeeId === filters.employee) &&
-          (!filters.category || record.category === filters.category) &&
-          (!filters.startDate || record.fromDate >= filters.startDate) &&
-          (!filters.endDate || record.toDate <= filters.endDate),
-      ),
-    [allRecords, filters],
-  );
+  }, [optionRecords]);
 
   const summary = useMemo(
     () =>
-      filteredRecords.reduce(
+      allRecords.reduce(
         (totals, record) => ({
           totalHours: totals.totalHours + record.hoursSpent,
           approvedHours: totals.approvedHours + record.approvedHours,
@@ -171,7 +199,7 @@ export function useTimesheetReport() {
         }),
         { totalHours: 0, approvedHours: 0, pendingHours: 0, rejectedHours: 0 },
       ),
-    [filteredRecords],
+    [allRecords],
   );
 
   const applyFilters = (nextFilters = draftFilters) => {
@@ -199,7 +227,7 @@ export function useTimesheetReport() {
   // Exports every row matching the applied filters, not just the visible page
   const exportReport = () => {
     try {
-      const all = filteredRecords;
+      const all = allRecords;
       if (all.length === 0) {
         toast.error("No timesheet records to export");
         return;
@@ -254,7 +282,7 @@ export function useTimesheetReport() {
     }
   };
 
-  const totalPages = Math.max(1, Math.ceil(filteredRecords.length / PAGE_SIZE));
+  const totalPages = Math.max(1, Math.ceil(allRecords.length / PAGE_SIZE));
   const currentPage = Math.min(page, totalPages);
   const start = (currentPage - 1) * PAGE_SIZE;
 
@@ -262,10 +290,10 @@ export function useTimesheetReport() {
     draftFilters,
     setDraftFilters,
     filters,
+    apiFilters,
     options,
-    records: filteredRecords.slice(start, start + PAGE_SIZE),
-    filteredRecords,
-    totalRecords: filteredRecords.length,
+    records: allRecords.slice(start, start + PAGE_SIZE),
+    totalRecords: allRecords.length,
     page: currentPage,
     pageSize: PAGE_SIZE,
     totalPages,
