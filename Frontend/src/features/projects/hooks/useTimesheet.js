@@ -23,6 +23,7 @@ export function useTimesheet(projectcategoryCode) {
   const [page, setPage] = useState(1);
 
   const [rawRows, setRawRows] = useState([]);
+  const [optionRows, setOptionRows] = useState([]);
   const [summary, setSummary] = useState({
     total: 0,
     approved: 0,
@@ -34,11 +35,21 @@ export function useTimesheet(projectcategoryCode) {
   const [loading, setLoading] = useState(Boolean(projectcategoryCode));
   const [error, setError] = useState(null);
 
+  const filters = useMemo(
+    () => ({
+      ...(applied.employee ? { employee_name: applied.employee } : {}),
+      ...(applied.from ? { from_date: applied.from } : {}),
+      ...(applied.to ? { to_date: applied.to } : {}),
+    }),
+    [applied],
+  );
+
   useEffect(() => {
     // Nothing to fetch without a category — TimesheetPanel doesn't render the table in this
     // case anyway (see hasCategory below), so there's no need to reset rawRows/summary here.
     if (!projectcategoryCode) return;
-    getCategoryTimesheets(projectcategoryCode)
+    let active = true;
+    getCategoryTimesheets(projectcategoryCode, filters)
       .then((data) => {
         // axiosInstance's response interceptor already unwraps to response.data (see
         // axiosInstance.js), so this resolved value IS the API body ({ success, total_hours,
@@ -46,8 +57,12 @@ export function useTimesheet(projectcategoryCode) {
         // incorrect unwrap that silently returned the employee array where an object was
         // expected, making every `data?.total_hours` / `data?.data` lookup below come back
         // undefined — the real cause of the "No timesheet records found" / all-zero totals bug.
+        if (!active) return;
         setError(null);
         setRawRows(data?.data || []);
+        if (!applied.employee && !applied.from && !applied.to) {
+          setOptionRows(data?.data || []);
+        }
         setSummary({
           total: data?.total_hours ?? 0,
           approved: data?.approved_hours ?? 0,
@@ -58,39 +73,32 @@ export function useTimesheet(projectcategoryCode) {
         });
       })
       .catch((err) => {
+        if (!active) return;
         setRawRows([]);
         setError(
           err.response?.data?.message || "Failed to load timesheet data.",
         );
       })
-      .finally(() => setLoading(false));
-  }, [projectcategoryCode]);
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [projectcategoryCode, filters, applied]);
 
   const employees = useMemo(
-    () => [...new Set(rawRows.map((r) => r.employee_name).filter(Boolean))],
-    [rawRows],
+    () => [...new Set(optionRows.map((r) => r.employee_name).filter(Boolean))],
+    [optionRows],
   );
 
- const rows = useMemo(
-  () =>
-    rawRows.filter((r) => {
-      if (applied.employee && r.employee_name !== applied.employee)
-        return false;
-
-      // Containment: the timesheet's full range must sit inside [applied.from, applied.to]
-      if (applied.from && r.from_date && new Date(r.from_date) < new Date(applied.from))
-        return false;
-      if (applied.to && r.to_date && new Date(r.to_date) > new Date(applied.to))
-        return false;
-
-      return true;
-    }),
-  [rawRows, applied],
-);
+  const rows = rawRows;
 
   const isFiltered = Boolean(applied.employee || applied.from || applied.to);
   const apply = () => {
     setApplied({ employee, from, to });
+    setLoading(true);
+    setError(null);
     setPage(1);
   };
   const totalItems = rows.length;
@@ -112,6 +120,7 @@ export function useTimesheet(projectcategoryCode) {
     setTo,
     apply,
     isFiltered,
+    filters,
     rows: pageRows,
     summary,
     page,

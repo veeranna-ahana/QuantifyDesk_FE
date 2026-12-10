@@ -12,9 +12,9 @@ export function useEmployeeCategoryDetails() {
   // key -> { loading, error, records }
   const [byKey, setByKey] = useState({});
 
-  const load = useCallback(async (employeeId, categoryCode) => {
+  const load = useCallback(async (employeeId, categoryCode, filters = {}) => {
     if (!employeeId || !categoryCode) return;
-    const key = `${employeeId}|${categoryCode}`;
+    const key = `${employeeId}|${categoryCode}|${JSON.stringify(filters)}`;
 
     // Already loaded successfully → no-op
     setByKey((prev) => {
@@ -30,6 +30,7 @@ export function useEmployeeCategoryDetails() {
       const res = await timesheetReportService.getEmployeeCategoryTimesheetDetails(
         employeeId,
         categoryCode,
+        filters,
       );
       const block = res?.data?.[0] || {};
       const header = block.EmployeeInformation || {};
@@ -55,7 +56,10 @@ export function useEmployeeCategoryDetails() {
   }, []);
 
   const get = useCallback(
-    (employeeId, categoryCode) => byKey[`${employeeId}|${categoryCode}`],
+    (employeeId, categoryCode, filters = {}) =>
+      byKey[
+        `${employeeId}|${categoryCode}|${JSON.stringify(filters)}`
+      ],
     [byKey],
   );
 
