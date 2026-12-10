@@ -101,16 +101,11 @@ export function useTimesheetReport() {
     const project = optionRecords.find(
       (record) => record.projectCode === filters.project,
     );
-    const employee = optionRecords.find(
-      (record) => record.employeeId === filters.employee,
-    );
     return {
       ...(project && filters.project
         ? { project_name: project.projectName || filters.project }
         : {}),
-      ...(employee && filters.employee
-        ? { employee_name: employee.employeeName || filters.employee }
-        : {}),
+      ...(filters.employee ? { employee_id: filters.employee } : {}),
       ...(filters.category
         ? { projectcategory_name: filters.category }
         : {}),
