@@ -17,21 +17,38 @@ export function WeekdayDatePicker({
   placeholder,
   wrapperClassName = "",
   align = "left",
+  minDate, // ISO string "yyyy-MM-dd" — dates before this are disabled
 }) {
   const targetDay = WEEKDAY_INDEX[onlyWeekday];
   const [open, setOpen] = useState(false);
   const rootRef = useRef(null);
 
-  const selected = value ? parse(value, "yyyy-MM-dd", new Date()) : undefined;
-  const selectedValid = selected && isValid(selected) ? selected : undefined;
+  const selected = value
+    ? parse(value, "yyyy-MM-dd", new Date())
+    : undefined;
+
+  const selectedValid =
+    selected && isValid(selected) ? selected : undefined;
+
+  const minDateObj = minDate
+    ? parse(minDate, "yyyy-MM-dd", new Date())
+    : undefined;
+
+  const minDateValid =
+    minDateObj && isValid(minDateObj) ? minDateObj : undefined;
+
+  // Keep the calendar opening on a sensible month
+  const defaultMonth = selectedValid || minDateValid;
 
   useEffect(() => {
     if (!open) return;
+
     const onDocClick = (e) => {
       if (rootRef.current && !rootRef.current.contains(e.target)) {
         setOpen(false);
       }
     };
+
     document.addEventListener("mousedown", onDocClick);
     return () => document.removeEventListener("mousedown", onDocClick);
   }, [open]);
@@ -52,6 +69,7 @@ export function WeekdayDatePicker({
         <span className={value ? "" : "text-ink-muted"}>
           {value || placeholder || "Pick a date"}
         </span>
+
         <svg
           width="14"
           height="14"
@@ -67,85 +85,186 @@ export function WeekdayDatePicker({
 
       {open && (
         <div
-          className={`absolute top-full z-[999] mt-1 rounded-md border border-line-input bg-white shadow-xl ${
+          className={`compact-calendar absolute top-full z-[999] mt-1 rounded-md border border-line-input bg-white shadow-xl ${
             align === "right" ? "right-0" : "left-0"
           }`}
-          style={{ padding: "12px" }}
+          style={{ padding: "10px" }}
         >
           <style>{`
-            /* Force dimensions */
-            .compact-calendar .rdp {
-              margin: 0 !important;
-            }
-            .compact-calendar .rdp-day {
-              font-size: 12px !important;
-              color: #1e293b !important;
-              outline: none !important; /* Removes the blue ring focus */
-            }
-            /* Force the selected state to purple */
-            .compact-calendar .rdp-day_selected,
-            .compact-calendar .rdp-day_selected:focus,
-            .compact-calendar .rdp-day_selected:hover {
-              background-color: #7C5CFC !important;
-              color: #ffffff !important;
-              font-weight: 600 !important;
-              border: none !important;
-              outline: none !important;
-            }
-            /* Force the hover state */
-            .compact-calendar .rdp-day:hover:not(.rdp-day_selected) {
-              background-color: #F3F0FF !important;
-              color: #7C5CFC !important;
-            }
-            /* Disabled days */
-            .compact-calendar .rdp-day_disabled {
-              color: #cbd5e1 !important;
-              opacity: 0.5 !important;
-            }
-            /* Header text */
-            .compact-calendar .rdp-head_cell {
-              font-size: 11px !important;
-              color: #64748b !important;
-            }
-            /* Title (Month/Year) */
-            .compact-calendar .rdp-caption_label {
-              font-size: 14px !important;
-              color: #0f172a !important;
-            }
+.compact-calendar .rdp-root {
+  --rdp-day-height: 30px;
+  --rdp-day-width: 30px;
+  --rdp-weekday-padding: 0;
+  --rdp-weekday-opacity: 1;
+  font-size: 12px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+}
+
+.compact-calendar .rdp-months,
+.compact-calendar .rdp-month {
+  margin: 0 !important;
+  padding: 0 !important;
+}
+
+.compact-calendar .rdp-month_caption {
+  height: 30px !important;
+  min-height: 30px !important;
+  margin: 0 0 4px !important;
+  padding: 0 !important;
+  position: relative !important;
+}
+
+.compact-calendar .rdp-caption_label {
+  font-size: 14px !important;
+  font-weight: 600 !important;
+  color: #0f172a !important;
+}
+
+.compact-calendar .rdp-weekdays {
+  height: 25px !important;
+}
+
+.compact-calendar .rdp-weekday {
+  height: 25px !important;
+  padding: 0 !important;
+  font-size: 11px !important;
+  line-height: 25px !important;
+  color: #64748b !important;
+}
+
+.compact-calendar .rdp-month_grid {
+  border-collapse: collapse !important;
+  margin: 0 !important;
+}
+
+.compact-calendar .rdp-weeks {
+  margin: 0 !important;
+}
+
+.compact-calendar .rdp-week {
+  height: 30px !important;
+}
+
+.compact-calendar .rdp-day {
+  width: 30px !important;
+  height: 30px !important;
+  padding: 0 !important;
+}
+
+.compact-calendar .rdp-day_button {
+  width: 28px !important;
+  height: 28px !important;
+  min-width: 28px !important;
+  min-height: 28px !important;
+  padding: 0 !important;
+  margin: 0 auto !important;
+  font-size: 12px !important;
+  border-radius: 6px !important;
+}
+
+.compact-calendar .rdp-selected .rdp-day_button {
+  background: #7C5CFC !important;
+  color: white !important;
+  border: none !important;
+  font-weight: 600 !important;
+}
+
+.compact-calendar .rdp-disabled {
+  opacity: 0.4 !important;
+}
+
+.compact-calendar .rdp-outside {
+  opacity: 0.25 !important;
+}
+
+.compact-calendar .rdp-button_previous,
+.compact-calendar .rdp-button_next {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: 26px !important;
+  height: 26px !important;
+  padding: 0 !important;
+  cursor: pointer !important;
+  pointer-events: auto !important;
+  position: relative !important;
+  z-index: 5 !important;
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+}
+
+.compact-calendar .rdp-button_previous:hover,
+.compact-calendar .rdp-button_next:hover {
+  background: #F3F0FF !important;
+  border-radius: 5px !important;
+}
+
+.compact-calendar .rdp-button_previous:focus,
+.compact-calendar .rdp-button_next:focus {
+  outline: none !important;
+  box-shadow: none !important;
+}
+
+.compact-calendar .rdp-chevron {
+  width: 14px !important;
+  height: 14px !important;
+  color: #7458F5 !important;
+  fill: none !important;
+  stroke: currentColor !important;
+}
+
+.compact-calendar .rdp-nav {
+  position: absolute !important;
+  top: 0 !important;
+  right: 0 !important;
+  display: flex !important;
+  gap: 4px !important;
+  align-items: center !important;
+}
           `}</style>
-          
-          <div className="compact-calendar">
-            <DayPicker
-              mode="single"
-              selected={selectedValid}
-              defaultMonth={selectedValid}
-              disabled={(date) => date.getDay() !== targetDay}
-              onSelect={(d) => {
-                if (!d) return;
-                onChange(toISODate(d));
-                setOpen(false);
-              }}
-              showOutsideDays
-              /* THIS IS THE FIX: Inline CSS variables override everything */
-              style={{
-                "--rdp-accent-color": "#7C5CFC",
-                "--rdp-background-color": "#F3F0FF",
-                "--rdp-cell-size": "28px",
-                "--rdp-outside-opacity": "0.3",
-                "--rdp-selected-border": "none",
-                "--rdp-day-height": "28px",
-                "--rdp-day-width": "28px",
-              }}
-              styles={{
-                caption: { padding: "0 0 8px 0" },
-                head: { margin: "4px 0" },
-                table: { margin: "0", borderCollapse: "collapse" },
-                day: { margin: "1px" },
-              }}
-            />
-          </div>
-          
-          <div className="mt-2 border-t border-line-input px-1 pt-2 text-[10px] text-ink-muted text-center">
+
+          <DayPicker
+            mode="single"
+            selected={selectedValid}
+            defaultMonth={defaultMonth}
+            disabled={(date) => {
+              // Disable all days except the allowed weekday
+              if (date.getDay() !== targetDay) return true;
+              // Disable dates before the min date (from-date)
+              if (minDateValid) {
+                const d = new Date(
+                  date.getFullYear(),
+                  date.getMonth(),
+                  date.getDate()
+                );
+                const min = new Date(
+                  minDateValid.getFullYear(),
+                  minDateValid.getMonth(),
+                  minDateValid.getDate()
+                );
+                if (d < min) return true;
+              }
+              return false;
+            }}
+            onSelect={(d) => {
+              if (!d) return;
+              onChange(toISODate(d));
+              setOpen(false);
+            }}
+            showOutsideDays
+            captionLayout="label"
+            style={{
+              "--rdp-accent-color": "#7C5CFC",
+              "--rdp-accent-background-color": "#F3F0FF",
+              "--rdp-day-height": "30px",
+              "--rdp-day-width": "30px",
+              "--rdp-weekday-padding": "0px",
+            }}
+          />
+
+          <div className="mt-1 border-t border-line-input px-1 pt-1 text-[9px] text-ink-muted text-center">
             {onlyWeekday === "monday"
               ? "Only Mondays can be selected."
               : "Only Sundays can be selected."}

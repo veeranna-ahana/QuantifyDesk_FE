@@ -7,12 +7,12 @@ import { useEmployeeCategoryDetails } from "../hooks/useEmployeeCategoryDetails"
 const COLUMNS = [
   { key: "employeeId", label: "Emp ID", minWidth: 100, sticky: "id" },
   { key: "employeeName", label: "Emp Name", minWidth: 120, sticky: "name" },
-  { key: "designation", label: "Designation", minWidth: 140 },
-  { key: "projectCode", label: "Project Code", minWidth: 100 },
-  { key: "projectName", label: "Project Name", minWidth: 150 },
+  { key: "designation", label: "Designation", minWidth: 200 },
+  { key: "projectCode", label: "Project Code", minWidth: 150 },
+  { key: "projectName", label: "Project Name", minWidth: 250 },
   { key: "categoryCode", label: "Cat. Code", minWidth: 100 },
-  { key: "category", label: "Category", minWidth: 130 },
-  { key: "taskDescription", label: "Task Description", minWidth: 280 },
+  { key: "category", label: "Category", minWidth: 200 },
+  // { key: "taskDescription", label: "Task Description", minWidth: 280 },
   { key: "hoursSpent", label: "Hours Spent", minWidth: 90 },
   { key: "fromDate", label: "From Date", minWidth: 100 },
   { key: "toDate", label: "To Date", minWidth: 100 },
@@ -448,16 +448,16 @@ export function TimesheetTable({
                               {value || "—"}
                             </td>
                           );
-                        case "taskDescription":
-                          return (
-                            <td
-                              key={col.key}
-                              className={cn(baseCell, "text-ink-primary")}
-                              title={value}
-                            >
-                              {value || "—"}
-                            </td>
-                          );
+                        // case "taskDescription":
+                        //   return (
+                        //     <td
+                        //       key={col.key}
+                        //       className={cn(baseCell, "text-ink-primary")}
+                        //       title={value}
+                        //     >
+                        //       {value || "—"}
+                        //     </td>
+                        //   );
                         case "hoursSpent":
                           return (
                             <td

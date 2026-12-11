@@ -38,16 +38,16 @@ export function StatChip({ label, value, variant }) {
   return (
     <div
       className={cn(
-        "inline-flex h-[30px] flex-none items-center gap-1.5 whitespace-nowrap rounded-lg border px-1 py-1.5 text-[11px]",
+        "inline-flex h-[24px] flex-none items-center gap-1 whitespace-nowrap rounded-md border px-1.5 py-1 text-[10px]",
         v.chip,
       )}
     >
       <span
-        className={cn("h-2 w-2 flex-none rounded-full", v.dot)}
+       className={cn("h-1.5 w-1.5 flex-none rounded-full", v.dot)}
         aria-hidden="true"
       />
-      <span className={cn("text-[11px] font-normal", v.label)}>{label}:</span>
-      <span className={cn("text-[11px] font-normal", v.value)}>
+     <span className={cn("text-[9px] font-normal", v.label)}>{label}:</span>
+     <span className={cn("text-[9px] font-normal", v.value)}>
         {formatHours(hours)} hrs
       </span>
     </div>
@@ -56,8 +56,8 @@ export function StatChip({ label, value, variant }) {
 
 export function TimesheetSummary({ stats = {} }) {
   return (
-    <div className="flex flex-none items-center gap-2.5 whitespace-nowrap">
-      <StatChip label="Total Hours" value={stats.total} variant="total" />
+    <div className="flex flex-none items-center gap-2 whitespace-nowrap">
+      <StatChip label="Total Hrs" value={stats.total} variant="total" />
       <StatChip label="Approved" value={stats.approved} variant="success" />
       <StatChip label="Pending" value={stats.pending} variant="warning" />
     </div>

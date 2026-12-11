@@ -1,5 +1,5 @@
 import { cn } from "@/lib/cn";
-
+import { TimesheetSummary } from "./TimesheetSummary";
 function SheetIcon() {
   return (
     <svg
@@ -57,7 +57,7 @@ function Tab({ active, icon, label, count, onClick }) {
       aria-selected={active}
       onClick={onClick}
       className={cn(
-        "inline-flex h-8 flex-none items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-3 text-[13px] font-normal transition-colors",
+        "inline-flex h-7 flex-none items-center justify-center gap-1 whitespace-nowrap rounded-md px-2 text-[11px] font-normal transition-colors",
         active
           ? "bg-action-primary font-medium text-ink-on-primary hover:bg-action-primary-hover"
           : "bg-transparent text-ink-secondary hover:bg-surface-field-disabled hover:text-ink-primary",
@@ -68,7 +68,7 @@ function Tab({ active, icon, label, count, onClick }) {
       {count && (
         <span
           className={cn(
-            "inline-flex min-h-[18px] items-center justify-center rounded-full px-[7px] text-[11px] font-medium leading-[14px]",
+            "inline-flex min-h-[16px] items-center justify-center rounded-full px-[5px] text-[10px] font-medium leading-[12px]",
             active
               ? "bg-white/90 font-semibold text-action-primary"
               : "bg-action-primary-soft text-ink-secondary",
@@ -90,6 +90,7 @@ export function ResourceBreakdownTabs({
   projectCountLoading = false,
   resourceCount,
   resourceCountLoading = false,
+  stats,
 }) {
   return (
     <div
@@ -118,6 +119,9 @@ export function ResourceBreakdownTabs({
         count={resourceCountLoading ? "Loading…" : `${resourceCount} Logs`}
         onClick={() => onTabChange("resources")}
       />
+        <div className="ml-auto flex-none pl-2">
+        <TimesheetSummary stats={stats} />
+      </div>
     </div>
   );
 }
