@@ -29,7 +29,7 @@ export function ProjectPerformanceTable({ d }) {
   const columns = [
     { key: "name", label: "Project", className: "font-medium" },
     { key: "code", label: "Code", className: "text-ink-secondary" },
-    { key: "units", label: "Units" },
+    { key: "tasks", label: "Tasks" },
     {
       key: "completion",
       label: "Completion",

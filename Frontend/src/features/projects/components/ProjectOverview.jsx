@@ -294,13 +294,13 @@ export function ProjectOverview({ project, overview, totalTasks = 0 }) {
           >
             <TableHead>
               <TableRow className="hover:bg-transparent">
-                <TableHeaderCell className="sticky top-0 z-20 bg-surface-table-head shadow-[0_1px_0_0_rgba(0,0,0,0.08)]">
+                <TableHeaderCell className="sticky top-0 z-10 bg-surface-table-head shadow-[0_1px_0_0_rgba(0,0,0,0.08)]">
                   Member
                 </TableHeaderCell>
                 {["Tasks", "Logged", "Done", "Pending"].map((h) => (
                   <TableHeaderCell
                     key={h}
-                    className="sticky top-0 z-20 bg-surface-table-head shadow-[0_1px_0_0_rgba(0,0,0,0.08)] text-center"
+                    className="sticky top-0 z-10 bg-surface-table-head shadow-[0_1px_0_0_rgba(0,0,0,0.08)] text-center"
                   >
                     {h}
                   </TableHeaderCell>
