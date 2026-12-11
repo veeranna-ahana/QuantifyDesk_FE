@@ -231,7 +231,7 @@ export function useDashboard() {
         id: p.project_info_id,
         name: p.project_title || `PMS Project ${p.project_id}`,
         code: p.project_code || "—",
-        units: p.units,
+        tasks: p.task_count ?? 0,
         completion: p.completion_percentage,
         // Risk is always null for now (PMS hasn't shipped task-level risk_category yet — see the
         // backend controller's comment) — shown as '—', never a guessed value.

@@ -1,7 +1,9 @@
-import { Pencil } from "lucide-react";
+import { useState } from "react";
+import { Eye, Pencil } from "lucide-react";
 
 import { Badge } from "@/components/ui/Badge";
 import { IconButton } from "@/components/ui/IconButton";
+import { NotesModal } from "@/features/daily-report/components/NotesModal";
 import {
   Table,
   TableBody,
@@ -24,7 +26,7 @@ const COLUMNS = [
   "Allocation",
   "Status",
   "Risk Category",
-  "Remark",
+  "Remarks",
 ];
 const EDITABLE_COLUMNS = ["Role", "Task Type", "Unit"];
 
@@ -37,8 +39,10 @@ const EDITABLE_COLUMNS = ["Role", "Task Type", "Unit"];
  * Task drawer, `onEdit`) are ours to change.
  */
 export function TaskTable({ tasks, onEdit }) {
-  console.log(tasks);
+  const [notesTask, setNotesTask] = useState(null);
+
   return (
+    <>
     <Table
       className="min-w-[1250px] whitespace-nowrap border-t border-line-card border-separate border-spacing-0"
       wrapperClassName="max-h-[420px] overflow-auto"
@@ -91,7 +95,19 @@ export function TaskTable({ tasks, onEdit }) {
               <span className="text-xs">{t.riskCategory || "—"}</span>
             </TableCell>
             <TableCell>
-              <span className="text-xs text-ink-muted">{t.remark || "—"}</span>
+              {t.pmsTaskUuid ? (
+                <IconButton
+                  size="sm"
+                  variant="ghost"
+                  label="View task notes"
+                  onClick={() => setNotesTask(t)}
+                  className="text-action-primary hover:bg-action-primary-soft"
+                >
+                  <Eye className="h-4 w-4" />
+                </IconButton>
+              ) : (
+                <span className="text-ink-muted">—</span>
+              )}
             </TableCell>
             <TableCell>{t.role}</TableCell>
             <TableCell>{t.taskType}</TableCell>
@@ -113,5 +129,13 @@ export function TaskTable({ tasks, onEdit }) {
         ))}
       </TableBody>
     </Table>
+    {notesTask && (
+      <NotesModal
+        taskUuid={notesTask.pmsTaskUuid}
+        taskName={notesTask.title}
+        onClose={() => setNotesTask(null)}
+      />
+    )}
+    </>
   );
 }
