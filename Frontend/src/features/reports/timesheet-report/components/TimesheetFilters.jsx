@@ -159,6 +159,25 @@ export function Select({
     </div>
   );
 }
+function CheckIcon() {
+  return (
+    <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24"
+      fill="none" stroke="currentColor" strokeWidth="2.2"
+      strokeLinecap="round" strokeLinejoin="round">
+      <path d="m5 12 4 4 10-10" />
+    </svg>
+  );
+}
+
+function ClearIcon() {
+  return (
+    <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24"
+      fill="none" stroke="currentColor" strokeWidth="2"
+      strokeLinecap="round" strokeLinejoin="round">
+      <path d="M6 6l12 12M18 6 6 18" />
+    </svg>
+  );
+}
 
 // --- MAIN FILTER COMPONENT ---
 export function FilterAndStatsCard({
@@ -176,11 +195,11 @@ export function FilterAndStatsCard({
   return (
     <section
       aria-label="Timesheet filters"
-      className="flex w-full flex-none flex-wrap items-end gap-3 overflow-visible rounded-lg border border-line-card bg-surface-card px-4 py-3"
+      className="relative z-20 flex w-full flex-none flex-nowrap items-end gap-2 overflow-visible rounded-lg border border-line-card bg-surface-card px-3 py-2"
     >
       <Select
         label="Project"
-        className="w-[220px] flex-none"
+        className="min-w-[140px] flex-1"
         value={filters.project}
         options={projects.map((project) => ({
           value: project.value ?? project.code,
@@ -192,7 +211,7 @@ export function FilterAndStatsCard({
       
       <Select
         label="Select Employee"
-        className="w-[220px] flex-none"
+        className="min-w-[140px] flex-1"
         value={filters.employee}
         options={employees.map((employee) => {
           const id = employee.value ?? employee.employee_id ?? employee.id;
@@ -208,7 +227,7 @@ export function FilterAndStatsCard({
       
       <Select
         label="Category"
-        className="w-[220px] flex-none"
+        className="min-w-[140px] flex-1"
         value={filters.category}
         options={categories.map((category) => ({
           value: category.value ?? category.code,
@@ -227,7 +246,7 @@ export function FilterAndStatsCard({
         onChange={(isoDate) =>
           onChange((current) => ({ ...current, startDate: isoDate }))
         }
-        wrapperClassName="w-[160px] flex-none"
+        wrapperClassName="min-w-[130px] flex-1"
       />
       
       <WeekdayDatePicker
@@ -238,41 +257,41 @@ export function FilterAndStatsCard({
         onChange={(isoDate) =>
           onChange((current) => ({ ...current, endDate: isoDate }))
         }
-        wrapperClassName="w-[160px] flex-none"
+        minDate={filters.startDate || undefined}
+        wrapperClassName="min-w-[130px] flex-1"
       />
 
       {/* BUTTONS */}
       <button
-        type="button"
-        className="inline-flex h-[36px] w-[88px] flex-none items-center justify-center rounded bg-action-primary px-3 text-[14px] font-semibold tracking-[0.6px] text-ink-on-primary transition-colors hover:bg-action-primary-hover"
-        onClick={() =>
-          onApply({
-            project: filters.project,
-            employee: filters.employee,
-            category: filters.category,
-            startDate: filters.startDate,
-            endDate: filters.endDate,
-          })
-        }
-      >
-        Apply
-      </button>
-      <button
-        type="button"
-        className="inline-flex h-[36px] w-[80px] flex-none items-center justify-center rounded border border-action-primary bg-surface-card px-3 text-[14px] font-normal tracking-[0.6px] text-action-primary transition-colors hover:bg-action-primary-soft"
-        onClick={() => {
-          onChange({
-            project: "",
-            employee: "",
-            category: "",
-            startDate: "",
-            endDate: "",
-          });
-          onClear();
-        }}
-      >
-        Clear
-      </button>
+  type="button"
+  aria-label="Apply filters"
+  title="Apply filters"
+  className="inline-flex h-[36px] w-[36px] flex-none items-center justify-center rounded bg-action-primary text-ink-on-primary outline-none transition-colors hover:bg-action-primary-hover focus:ring-2 focus:ring-action-primary-ring/40"
+  onClick={() =>
+    onApply({
+      project: filters.project,
+      employee: filters.employee,
+      category: filters.category,
+      startDate: filters.startDate,
+      endDate: filters.endDate,
+    })
+  }
+>
+  <CheckIcon />
+</button>
+
+<button
+  type="button"
+  aria-label="Clear filters"
+  title="Clear filters"
+  className="inline-flex h-[36px] w-[36px] flex-none items-center justify-center rounded border border-action-primary bg-surface-card text-action-primary outline-none transition-colors hover:bg-action-primary-soft focus:ring-2 focus:ring-action-primary-ring/40"
+  onClick={() => {
+    onChange({ project: "", employee: "", category: "", startDate: "", endDate: "" });
+    onClear();
+  }}
+>
+  <ClearIcon />
+</button>
     </section>
   );
 }

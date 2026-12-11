@@ -4,7 +4,7 @@ import { Card } from "@/components/ui/Card";
 import { TimesheetFilters } from "./components/TimesheetFilters";
 import { ProjectSummaryFilters } from "./components/ProjectSummaryFilters";
 import { ResourceBreakdownFilters } from "./components/ResourceBreakdownFilters";
-import { StatsBar } from "./components/StatsBar";
+// import { StatsBar } from "./components/StatsBar";
 import { ReportHeader } from "./components/ReportHeader";
 import { ResourceBreakdownTabs } from "./components/ResourceBreakdownTabs";
 import { ResourceBreakdownTable } from "./components/ResourceBreakdownTable";
@@ -139,7 +139,7 @@ export function TimesheetReportPage() {
         />
       )}
 
-      <StatsBar stats={reportStats} />
+      {/* <StatsBar stats={reportStats} /> */}
 
       {tabError && (
         <p className="m-0 rounded-md border border-badge-danger-line bg-badge-danger-bg px-3 py-1.5 text-[12px] leading-4 text-badge-danger-ink">
@@ -160,6 +160,7 @@ export function TimesheetReportPage() {
         projectCountLoading={projectSummary.loading}
         resourceCount={resourceBreakdown.totalRecords}
         resourceCountLoading={resourceBreakdown.loading}
+        stats={reportStats}
       />
       {activeView === "resources" ? (
         <ResourceBreakdownTable
