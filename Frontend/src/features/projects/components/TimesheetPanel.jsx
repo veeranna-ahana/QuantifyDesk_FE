@@ -247,6 +247,7 @@ export function TimesheetPanel({ projectcategoryCode }) {
   placeholder="Select Sunday"
   value={ts.to}
   onChange={(iso) => ts.setTo(iso)}
+   minDate={ts.from || undefined} 
   wrapperClassName="w-40"
 />
           <Button
