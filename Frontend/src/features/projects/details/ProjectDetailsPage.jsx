@@ -77,7 +77,7 @@ export default function ProjectDetailsPage() {
 
   return (
     <div className="flex w-full flex-col gap-3">
-      <div className="sticky top-0 z-20 -mx-4 flex flex-col gap-2 bg-[#F8F9FC]  px-4 pb-2 pt-2 sm:-mx-6 sm:px-6">
+      <div className="sticky -top-3 z-20 -mx-4 flex flex-col gap-2 bg-[#F8F9FC]  px-4 pb-2 pt-2 sm:-mx-6 sm:px-6">
         <nav
           aria-label="Breadcrumb"
           className="flex items-center gap-1.5 text-xs text-ink-secondary"
