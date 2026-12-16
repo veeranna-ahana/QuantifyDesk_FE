@@ -4,16 +4,19 @@ import { Card } from "@/components/ui/Card";
 import { TimesheetFilters } from "./components/TimesheetFilters";
 import { ProjectSummaryFilters } from "./components/ProjectSummaryFilters";
 import { ResourceBreakdownFilters } from "./components/ResourceBreakdownFilters";
-// import { StatsBar } from "./components/StatsBar";
+import { SubmittedTimesheetFilters } from "./components/SubmittedTimesheetFilters";
+import { StatsBar } from "./components/StatsBar";
 import { ReportHeader } from "./components/ReportHeader";
 import { ResourceBreakdownTabs } from "./components/ResourceBreakdownTabs";
 import { ResourceBreakdownTable } from "./components/ResourceBreakdownTable";
 import { ReportPagination } from "./components/ReportPagination";
 import { ProjectSummaryTable } from "./components/TimesheetReportTables";
 import { TimesheetTable } from "./components/TimesheetTable";
+import { SubmittedTimesheetTable } from "./components/SubmittedTimesheetTable";
 import { useTimesheetReport } from "./hooks/useTimesheetReport";
 import { useProjectWiseSummary } from "./hooks/useProjectWiseSummary";
 import { useResourceBreakdown } from "./hooks/useResourceBreakdown";
+import { useSubmittedTimesheetReport } from "./hooks/useSubmittedTimesheetReport";
 
 const PAGE_SIZE = 10;
 
@@ -27,6 +30,9 @@ export function TimesheetReportPage() {
   const report = useTimesheetReport();
   const projectSummary = useProjectWiseSummary(activeView === "projects");
   const resourceBreakdown = useResourceBreakdown(activeView === "resources");
+  const submittedTimesheetReport = useSubmittedTimesheetReport(
+    activeView === "submitted",
+  );
   const [viewPage, setViewPage] = useState(1);
 
   const reportStats = {
@@ -40,7 +46,9 @@ export function TimesheetReportPage() {
       ? report.totalRecords
       : activeView === "projects"
         ? projectSummary.totalRecords
-        : resourceBreakdown.totalRecords;
+        : activeView === "resources"
+          ? resourceBreakdown.totalRecords
+          : submittedTimesheetReport.totalRecords;
 
   const currentTotalPages = Math.max(
     1,
@@ -52,6 +60,10 @@ export function TimesheetReportPage() {
     viewPage * PAGE_SIZE,
   );
   const resourcePageRows = resourceBreakdown.rows.slice(
+    (viewPage - 1) * PAGE_SIZE,
+    viewPage * PAGE_SIZE,
+  );
+  const submittedPageRows = submittedTimesheetReport.rows.slice(
     (viewPage - 1) * PAGE_SIZE,
     viewPage * PAGE_SIZE,
   );
@@ -68,14 +80,18 @@ export function TimesheetReportPage() {
       ? projectSummary.exportReport
       : activeView === "resources"
         ? resourceBreakdown.exportReport
-        : report.exportReport;
+        : activeView === "submitted"
+          ? submittedTimesheetReport.exportReport
+          : report.exportReport;
 
   const tabError =
     activeView === "projects"
       ? projectSummary.error
       : activeView === "resources"
         ? resourceBreakdown.error
-        : report.error;
+        : activeView === "submitted"
+          ? submittedTimesheetReport.error
+          : report.error;
 
   return (
     <div className="flex h-full min-h-0 w-full min-w-0 flex-1 flex-col gap-3 bg-surface-page box-border [&_*]:box-border">
@@ -139,7 +155,23 @@ export function TimesheetReportPage() {
         />
       )}
 
-      {/* <StatsBar stats={reportStats} /> */}
+      {activeView === "submitted" && (
+        <SubmittedTimesheetFilters
+          employee={submittedTimesheetReport.employeeFilter}
+          employees={submittedTimesheetReport.employees}
+          onChange={submittedTimesheetReport.setEmployeeFilter}
+          onApply={(employee) => {
+            submittedTimesheetReport.applyFilter(employee);
+            setViewPage(1);
+          }}
+          onClear={() => {
+            submittedTimesheetReport.clearFilter();
+            setViewPage(1);
+          }}
+        />
+      )}
+
+      {activeView === "timesheet" && <StatsBar stats={reportStats} />}
 
       {tabError && (
         <p className="m-0 rounded-md border border-badge-danger-line bg-badge-danger-bg px-3 py-1.5 text-[12px] leading-4 text-badge-danger-ink">
@@ -160,6 +192,8 @@ export function TimesheetReportPage() {
         projectCountLoading={projectSummary.loading}
         resourceCount={resourceBreakdown.totalRecords}
         resourceCountLoading={resourceBreakdown.loading}
+        submittedCount={submittedTimesheetReport.totalRecords}
+        submittedCountLoading={submittedTimesheetReport.loading}
         stats={reportStats}
       />
       {activeView === "resources" ? (
@@ -171,8 +205,23 @@ export function TimesheetReportPage() {
           onPageChange={changePage}
           loading={resourceBreakdown.loading}
         />
-      ) : (
+      ) : activeView === "submitted" ? (
         <Card className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-xl border border-line-card bg-surface-card shadow-1">
+          <div className="flex min-h-0 w-full flex-1 flex-col overflow-hidden">
+            <SubmittedTimesheetTable
+              rows={submittedPageRows}
+              loading={submittedTimesheetReport.loading}
+            />
+          </div>
+          <ReportPagination
+            page={viewPage}
+            totalRecords={submittedTimesheetReport.totalRecords}
+            pageSize={PAGE_SIZE}
+            onPageChange={changePage}
+          />
+        </Card>
+      ) : (
+        <Card className="flex min-h-[350px] min-w-0 flex-1 flex-col overflow-hidden rounded-xl border border-line-card bg-surface-card shadow-1">
           {activeView === "timesheet" ? (
             <>
               <div className="flex min-h-0 w-full flex-1 flex-col overflow-hidden">
