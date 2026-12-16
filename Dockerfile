@@ -1,4 +1,4 @@
-FROM node:22-alpine AS build
+FROM node:20-alpine AS builder
 
 WORKDIR /app
 
@@ -6,15 +6,41 @@ COPY Frontend/package.json Frontend/package-lock.json ./
 RUN npm ci
 
 COPY Frontend/ ./
-ARG VITE_API_BASE_URL=http://localhost:5000
+
+ARG VITE_BASE_URL
+ARG VITE_SOCKET_URL
+ARG VITE_MYAHANA_BASE_URL
+ARG VITE_PMO_LINK
+ARG VITE_PMO_API_BASE_URL
+ARG VITE_FMS_PROD_APP_URL
+ARG VITE_APP_BASE_PATH
+ARG VITE_API_BASE_URL
+ARG VITE_MYAHANA_PORTAL_URL
+
+ENV VITE_BASE_URL=${VITE_BASE_URL}
+ENV VITE_SOCKET_URL=${VITE_SOCKET_URL}
+ENV VITE_MYAHANA_BASE_URL=${VITE_MYAHANA_BASE_URL}
+ENV VITE_PMO_LINK=${VITE_PMO_LINK}
+ENV VITE_PMO_API_BASE_URL=${VITE_PMO_API_BASE_URL}
+ENV VITE_FMS_PROD_APP_URL=${VITE_FMS_PROD_APP_URL}
+ENV VITE_APP_BASE_PATH=${VITE_APP_BASE_PATH}
 ENV VITE_API_BASE_URL=${VITE_API_BASE_URL}
+ENV VITE_MYAHANA_PORTAL_URL=${VITE_MYAHANA_PORTAL_URL}
+
 RUN npm run build
 
-FROM nginxinc/nginx-unprivileged:stable-alpine
+FROM node:20-alpine
 
-COPY --from=build /app/dist /usr/share/nginx/html
-COPY nginx.conf /etc/nginx/conf.d/default.conf
+WORKDIR /app
+
+ENV NODE_ENV=production
+
+RUN npm install -g serve@14.2.4
+
+COPY --from=builder /app/dist ./dist
+
+USER node
 
 EXPOSE 8080
 
-HEALTHCHECK --interval=30s --timeout=3s --start-period=5s --retries=3 CMD wget -q -O /dev/null http://127.0.0.1:8080/ || exit 1
+CMD ["serve", "-s", "dist", "-l", "8080"]

@@ -1,13 +1,12 @@
 # Docker
 
-Build from the `QuantifyDesk_FE` repository root. The Vite app is under `Frontend/`; set `VITE_API_BASE_URL` to the backend URL reachable by the user's browser (the default is `http://localhost:5000`):
+From the project root, configure the Vite build variables in the environment (or a `.env` file) and run:
 
 ```sh
-docker build --build-arg VITE_API_BASE_URL=http://localhost:5000 -t quantifydesk-fe .
-docker run --name quantifydesk-fe -p 8080:8080 quantifydesk-fe
+docker compose up --build
 ```
 
-The image serves the production build on port `8080` and falls back to `index.html` for client-side routes.
+This starts both frontend and backend. The backend loads its environment from `QuantifyDesk_BE/.env` and is published on port `7001` by default; set `BACKEND_PORT` to change the host port. The frontend is served on port `8080` by default; set `FRONTEND_PORT` to change the host port. `VITE_API_BASE_URL` must be reachable by the user's browser and defaults to `http://172.16.20.61:7001`. Vite variables are embedded at build time, so rebuild after changing them. The Node `serve` process handles client-side routes without an nginx configuration.
 
 # React + Vite
 
