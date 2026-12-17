@@ -14,6 +14,10 @@ function toResourceRow(resource) {
     customer: resource.customerName,
     memberId: resource.Emp_id,
     memberName: resource.Emp_Name,
+    teamLead: resource.teamLead,
+    allocatedHours: resource.allocatedHours,
+    approvedHours: resource.approvedHours,
+    pendingHours: resource.pendingHours,
     hours: Number(resource.loggedHours) || 0,
     category: resource.parentCategory,
   };

@@ -49,6 +49,22 @@ function PeopleIcon() {
   );
 }
 
+function CalendarCheckIcon() {
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 16 16"
+      fill="none"
+      className="h-4 w-4 stroke-current stroke-[1.6]"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <rect x="2" y="3" width="12" height="11" rx="1.5" />
+      <path d="M5 1.75v2.5M11 1.75v2.5M2 6.25h12m-8.5 4 1.5 1.5 3-3" />
+    </svg>
+  );
+}
+
 function Tab({ active, icon, label, count, onClick }) {
   return (
     <button
@@ -90,6 +106,8 @@ export function ResourceBreakdownTabs({
   projectCountLoading = false,
   resourceCount,
   resourceCountLoading = false,
+  submittedCount,
+  submittedCountLoading = false,
   stats,
 }) {
   return (
@@ -119,9 +137,20 @@ export function ResourceBreakdownTabs({
         count={resourceCountLoading ? "Loading…" : `${resourceCount} Logs`}
         onClick={() => onTabChange("resources")}
       />
-        <div className="ml-auto flex-none pl-2">
+      <Tab
+        active={activeTab === "submitted"}
+        icon={<CalendarCheckIcon />}
+        label="Timesheet Submitted Report"
+        count={
+          submittedCountLoading
+            ? "Loading…"
+            : `${submittedCount} Employees`
+        }
+        onClick={() => onTabChange("submitted")}
+      />
+      {/* <div className="ml-auto flex-none pl-2">
         <TimesheetSummary stats={stats} />
-      </div>
+      </div> */}
     </div>
   );
 }
