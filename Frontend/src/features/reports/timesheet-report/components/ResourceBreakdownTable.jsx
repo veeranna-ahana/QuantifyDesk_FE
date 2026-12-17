@@ -31,6 +31,7 @@ export function CategoryTag({ category }) {
   );
 }
 
+
 export function ResourceBreakdownTable({
   rows = [],
   totalRecords,
@@ -83,6 +84,10 @@ export function ResourceBreakdownTable({
             <col style={{ width: "130px" }} />
             <col style={{ width: "90px" }} />
             <col style={{ width: "150px" }} />
+            <col style={{ width: "150px" }} />
+            <col style={{ width: "100px" }} />
+            <col style={{ width: "150px" }} />
+            <col style={{ width: "150px" }} />
             <col style={{ width: "100px" }} />
             <col style={{ width: "145px" }} />
           </colgroup>
@@ -103,6 +108,18 @@ export function ResourceBreakdownTable({
               <th scope="col" className={thBase}>
                 Member Name
               </th>
+               <th scope="col" className={thBase}>
+                Team Lead Name
+              </th>
+              <th scope="col" className={cn(thBase, "text-right")}>
+                Allocated Hrs
+              </th>
+              <th scope="col" className={cn(thBase, "text-right")}>
+                Approved Utilized Hrs
+              </th>
+              <th scope="col" className={cn(thBase, "text-right")}>
+                Pending for approval Hrs
+              </th>
               <th scope="col" className={cn(thBase, "text-right")}>
                 Logged Hrs
               </th>
@@ -116,7 +133,7 @@ export function ResourceBreakdownTable({
               rows.map((row, index) => {
                 const isCurrentUser =
                   row.memberId === currentUserId ||
-                  (row.memberName && row.memberName.includes("Kusum")) ||
+                  (row.memberName && row.memberName.includes("")) ||
                   row.hours > 45;
 
                 return (
@@ -139,13 +156,47 @@ export function ResourceBreakdownTable({
                     <td className={cn(tdBase, "font-medium text-ink-primary")}>
                       {row.memberName || "—"}
                     </td>
+                    <td className={cn(tdBase, "font-medium text-ink-primary")}>
+                      {row.teamLead || "—"}
+                    </td>
                     <td
                       className={cn(
                         tdBase,
-                        "text-right font-medium",
-                        isCurrentUser
-                          ? "font-semibold text-badge-brand-ink"
-                          : "text-ink-primary",
+                        "text-right font-medium text-ink-primary",
+                       
+                      )}
+                    >
+                      {row.allocatedHours != null
+                        ? `${Number(row.allocatedHours).toFixed(1)} hrs`
+                        : "—"}
+                    </td>
+                     <td
+                      className={cn(
+                        tdBase,
+                        "text-right font-medium text-ink-primary",
+                        
+                      )}
+                    >
+                      {row.approvedHours != null
+                        ? `${Number(row.approvedHours).toFixed(1)} hrs`
+                        : "—"}
+                    </td>
+                     <td
+                      className={cn(
+                        tdBase,
+                        "text-right font-medium text-ink-primary",
+                        
+                      )}
+                    >
+                      {row.pendingHours!= null
+                        ? `${Number(row.pendingHours).toFixed(1)} hrs`
+                        : "—"}
+                    </td>
+                     <td
+                      className={cn(
+                        tdBase,
+                        "text-right font-medium text-ink-primary",
+                        
                       )}
                     >
                       {row.hours != null
