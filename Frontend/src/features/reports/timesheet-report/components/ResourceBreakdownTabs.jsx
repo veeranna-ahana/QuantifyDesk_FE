@@ -1,12 +1,13 @@
 import { cn } from "@/lib/cn";
 import { TimesheetSummary } from "./TimesheetSummary";
+
 function SheetIcon() {
   return (
     <svg
       aria-hidden="true"
       viewBox="0 0 16 16"
       fill="none"
-      className="h-4 w-4 stroke-current stroke-[1.6]"
+      className="h-4 w-4 shrink-0 stroke-current stroke-[1.6]"
       strokeLinecap="round"
       strokeLinejoin="round"
     >
@@ -22,7 +23,7 @@ function FolderIcon() {
       aria-hidden="true"
       viewBox="0 0 16 16"
       fill="none"
-      className="h-4 w-4 stroke-current stroke-[1.6]"
+      className="h-4 w-4 shrink-0 stroke-current stroke-[1.6]"
       strokeLinecap="round"
       strokeLinejoin="round"
     >
@@ -38,7 +39,7 @@ function PeopleIcon() {
       aria-hidden="true"
       viewBox="0 0 16 16"
       fill="none"
-      className="h-4 w-4 stroke-current stroke-[1.6]"
+      className="h-4 w-4 shrink-0 stroke-current stroke-[1.6]"
       strokeLinecap="round"
       strokeLinejoin="round"
     >
@@ -55,12 +56,28 @@ function CalendarCheckIcon() {
       aria-hidden="true"
       viewBox="0 0 16 16"
       fill="none"
-      className="h-4 w-4 stroke-current stroke-[1.6]"
+      className="h-4 w-4 shrink-0 stroke-current stroke-[1.6]"
       strokeLinecap="round"
       strokeLinejoin="round"
     >
       <rect x="2" y="3" width="12" height="11" rx="1.5" />
       <path d="M5 1.75v2.5M11 1.75v2.5M2 6.25h12m-8.5 4 1.5 1.5 3-3" />
+    </svg>
+  );
+}
+
+function ApprovalIcon() {
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 16 16"
+      fill="none"
+      className="h-4 w-4 shrink-0 stroke-current stroke-[1.6]"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <circle cx="8" cy="8" r="6.25" />
+      <path d="m5.25 8 1.8 1.8 3.8-4" />
     </svg>
   );
 }
@@ -73,7 +90,7 @@ function Tab({ active, icon, label, count, onClick }) {
       aria-selected={active}
       onClick={onClick}
       className={cn(
-        "inline-flex h-7 flex-none items-center justify-center gap-1 whitespace-nowrap rounded-md px-2 text-[11px] font-normal transition-colors",
+        "inline-flex h-7 flex-none snap-start items-center justify-center gap-1 whitespace-nowrap rounded-md px-1.5 text-[11px] font-normal transition-colors",
         active
           ? "bg-action-primary font-medium text-ink-on-primary hover:bg-action-primary-hover"
           : "bg-transparent text-ink-secondary hover:bg-surface-field-disabled hover:text-ink-primary",
@@ -84,7 +101,7 @@ function Tab({ active, icon, label, count, onClick }) {
       {count && (
         <span
           className={cn(
-            "inline-flex min-h-[16px] items-center justify-center rounded-full px-[5px] text-[10px] font-medium leading-[12px]",
+            "hidden min-h-[16px] items-center justify-center rounded-full px-[5px] text-[10px] font-medium leading-[12px] sm:inline-flex",
             active
               ? "bg-white/90 font-semibold text-action-primary"
               : "bg-action-primary-soft text-ink-secondary",
@@ -108,45 +125,83 @@ export function ResourceBreakdownTabs({
   resourceCountLoading = false,
   submittedCount,
   submittedCountLoading = false,
+  pendingApprovalCount,
+  pendingApprovalCountLoading = false,
   stats,
 }) {
   return (
     <div
       role="tablist"
       aria-label="Timesheet report views"
-      className="flex h-12 min-h-[48px] w-full min-w-0 flex-none items-center gap-1 rounded-xl border border-line-card bg-surface-card px-2 py-1 shadow-1"
+      className="flex h-12 min-h-[48px] w-full min-w-0 flex-none snap-x snap-mandatory items-center gap-0.5 overflow-x-auto overflow-y-hidden rounded-xl border border-line-card bg-surface-card px-1.5 py-1 shadow-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
     >
       <Tab
         active={activeTab === "timesheet"}
         icon={<SheetIcon />}
-        label="Timesheet Report"
+        label={
+          <>
+            <span className="hidden xl:inline">Timesheet Report</span>
+            <span className="xl:hidden">Timesheet</span>
+          </>
+        }
         count={timesheetCountLoading ? "Loading…" : `${timesheetCount} Entries`}
         onClick={() => onTabChange("timesheet")}
       />
       <Tab
         active={activeTab === "projects"}
         icon={<FolderIcon />}
-        label="Project-wise Summary"
+        label={
+          <>
+            <span className="hidden xl:inline">Project-wise Summary</span>
+            <span className="xl:hidden">Projects</span>
+          </>
+        }
         count={projectCountLoading ? "Loading…" : `${projectCount} Projects`}
         onClick={() => onTabChange("projects")}
       />
       <Tab
         active={activeTab === "resources"}
         icon={<PeopleIcon />}
-        label="Resource Breakdown"
+        label={
+          <>
+            <span className="hidden xl:inline">Resource Breakdown</span>
+            <span className="xl:hidden">Resources</span>
+          </>
+        }
         count={resourceCountLoading ? "Loading…" : `${resourceCount} Logs`}
         onClick={() => onTabChange("resources")}
       />
       <Tab
         active={activeTab === "submitted"}
         icon={<CalendarCheckIcon />}
-        label="Timesheet Submitted Report"
+        label={
+          <>
+            <span className="hidden xl:inline">Timesheet Not Submitted Report</span>
+            <span className="xl:hidden">Submitted</span>
+          </>
+        }
         count={
           submittedCountLoading
             ? "Loading…"
             : `${submittedCount} Employees`
         }
         onClick={() => onTabChange("submitted")}
+      />
+      <Tab
+        active={activeTab === "pendingApproval"}
+        icon={<ApprovalIcon />}
+        label={
+          <>
+            <span className="hidden xl:inline">Pending Approval Report</span>
+            <span className="xl:hidden">Pending Approval</span>
+          </>
+        }
+        count={
+          pendingApprovalCountLoading
+            ? "Loading…"
+            : `${pendingApprovalCount} Records`
+        }
+        onClick={() => onTabChange("pendingApproval")}
       />
       {/* <div className="ml-auto flex-none pl-2">
         <TimesheetSummary stats={stats} />

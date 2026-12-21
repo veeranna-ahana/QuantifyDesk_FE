@@ -5,6 +5,7 @@ import { TimesheetFilters } from "./components/TimesheetFilters";
 import { ProjectSummaryFilters } from "./components/ProjectSummaryFilters";
 import { ResourceBreakdownFilters } from "./components/ResourceBreakdownFilters";
 import { SubmittedTimesheetFilters } from "./components/SubmittedTimesheetFilters";
+import { PendingApprovalFilters } from "./components/PendingApprovalFilters";
 import { StatsBar } from "./components/StatsBar";
 import { ReportHeader } from "./components/ReportHeader";
 import { ResourceBreakdownTabs } from "./components/ResourceBreakdownTabs";
@@ -13,15 +14,18 @@ import { ReportPagination } from "./components/ReportPagination";
 import { ProjectSummaryTable } from "./components/TimesheetReportTables";
 import { TimesheetTable } from "./components/TimesheetTable";
 import { SubmittedTimesheetTable } from "./components/SubmittedTimesheetTable";
+import { PendingApprovalTable } from "./components/PendingApprovalTable";
 import { useTimesheetReport } from "./hooks/useTimesheetReport";
 import { useProjectWiseSummary } from "./hooks/useProjectWiseSummary";
 import { useResourceBreakdown } from "./hooks/useResourceBreakdown";
 import { useSubmittedTimesheetReport } from "./hooks/useSubmittedTimesheetReport";
+import { usePendingApprovalReport } from "./hooks/usePendingApprovalReport";
 
 const PAGE_SIZE = 10;
 
 export function TimesheetReportPage() {
   const [activeView, setActiveView] = useState("timesheet");
+  const [hasOpenedResourceReport, setHasOpenedResourceReport] = useState(false);
   // Each tab's data only loads once that tab has actually been opened — the
   // Timesheet Report tab loads immediately (it's the default view), while
   // Project-wise Summary / Resource Breakdown lazy-load on first visit, each
@@ -29,7 +33,14 @@ export function TimesheetReportPage() {
   // calls at once on page load.
   const report = useTimesheetReport();
   const projectSummary = useProjectWiseSummary(activeView === "projects");
-  const resourceBreakdown = useResourceBreakdown(activeView === "resources");
+  const resourceBreakdown = useResourceBreakdown(
+    hasOpenedResourceReport ||
+      activeView === "resources" ||
+      activeView === "pendingApproval",
+  );
+  const pendingApprovalReport = usePendingApprovalReport(
+    resourceBreakdown.allRows,
+  );
   const submittedTimesheetReport = useSubmittedTimesheetReport(
     activeView === "submitted",
   );
@@ -48,7 +59,9 @@ export function TimesheetReportPage() {
         ? projectSummary.totalRecords
         : activeView === "resources"
           ? resourceBreakdown.totalRecords
-          : submittedTimesheetReport.totalRecords;
+          : activeView === "submitted"
+            ? submittedTimesheetReport.totalRecords
+            : pendingApprovalReport.totalRecords;
 
   const currentTotalPages = Math.max(
     1,
@@ -67,6 +80,10 @@ export function TimesheetReportPage() {
     (viewPage - 1) * PAGE_SIZE,
     viewPage * PAGE_SIZE,
   );
+  const pendingApprovalPageRows = pendingApprovalReport.rows.slice(
+    (viewPage - 1) * PAGE_SIZE,
+    viewPage * PAGE_SIZE,
+  );
 
   const changePage = (page) => {
     const validPage = Math.min(Math.max(page, 1), currentTotalPages);
@@ -82,7 +99,9 @@ export function TimesheetReportPage() {
         ? resourceBreakdown.exportReport
         : activeView === "submitted"
           ? submittedTimesheetReport.exportReport
-          : report.exportReport;
+          : activeView === "pendingApproval"
+            ? pendingApprovalReport.exportReport
+            : report.exportReport;
 
   const tabError =
     activeView === "projects"
@@ -91,7 +110,9 @@ export function TimesheetReportPage() {
         ? resourceBreakdown.error
         : activeView === "submitted"
           ? submittedTimesheetReport.error
-          : report.error;
+          : activeView === "pendingApproval"
+            ? resourceBreakdown.error
+            : report.error;
 
   return (
     <div className="flex h-full min-h-0 w-full min-w-0 flex-1 flex-col gap-3 bg-surface-page box-border [&_*]:box-border">
@@ -170,6 +191,23 @@ export function TimesheetReportPage() {
           }}
         />
       )}
+      {activeView === "pendingApproval" && (
+        <PendingApprovalFilters
+          filters={pendingApprovalReport.draftFilters}
+          onChange={pendingApprovalReport.setDraftFilters}
+          onApply={(filters) => {
+            pendingApprovalReport.applyFilters(filters);
+            setViewPage(1);
+          }}
+          onClear={() => {
+            pendingApprovalReport.clearFilters();
+            setViewPage(1);
+          }}
+          employees={pendingApprovalReport.options.employees}
+          projectNames={pendingApprovalReport.options.projectNames}
+          categoryCodes={pendingApprovalReport.options.categoryCodes}
+        />
+      )}
 
       {activeView === "timesheet" && <StatsBar stats={reportStats} />}
 
@@ -183,6 +221,9 @@ export function TimesheetReportPage() {
         activeTab={activeView}
         onTabChange={(view) => {
           setActiveView(view);
+          if (view === "resources" || view === "pendingApproval") {
+            setHasOpenedResourceReport(true);
+          }
           setViewPage(1);
           report.setPage(1);
         }}
@@ -194,9 +235,24 @@ export function TimesheetReportPage() {
         resourceCountLoading={resourceBreakdown.loading}
         submittedCount={submittedTimesheetReport.totalRecords}
         submittedCountLoading={submittedTimesheetReport.loading}
+        pendingApprovalCount={pendingApprovalReport.totalRecords}
+        pendingApprovalCountLoading={resourceBreakdown.loading}
         stats={reportStats}
       />
-      {activeView === "resources" ? (
+      {activeView === "pendingApproval" ? (
+        <Card className="flex min-w-0 flex-1 flex-col overflow-hidden rounded-xl border border-line-card bg-surface-card shadow-1">
+          <PendingApprovalTable
+            rows={pendingApprovalPageRows}
+            loading={resourceBreakdown.loading}
+          />
+          <ReportPagination
+            page={viewPage}
+            totalRecords={pendingApprovalReport.totalRecords}
+            pageSize={PAGE_SIZE}
+            onPageChange={changePage}
+          />
+        </Card>
+      ) : activeView === "resources" ? (
         <ResourceBreakdownTable
           rows={resourcePageRows}
           totalRecords={resourceBreakdown.totalRecords}
