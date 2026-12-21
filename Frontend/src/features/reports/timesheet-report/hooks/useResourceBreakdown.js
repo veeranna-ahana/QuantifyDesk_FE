@@ -19,6 +19,8 @@ function toResourceRow(resource) {
     approvedHours: resource.approvedHours,
     pendingHours: resource.pendingHours,
     hours: Number(resource.loggedHours) || 0,
+    totalUtilizedHours:
+      Number(resource.totalTimesheetHours ?? resource.loggedHours) || 0,
     category: resource.parentCategory,
   };
 }
@@ -146,6 +148,7 @@ export function useResourceBreakdown(enabled = true) {
 
   return {
     rows: filteredRows,
+    allRows: rows,
     totalRecords: filteredRows.length,
     loading,
     error,

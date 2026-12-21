@@ -13,6 +13,10 @@ function toSubmittedRow(row) {
   };
 }
 
+function isFullySubmitted(row) {
+  return String(row.status || "").trim().toLowerCase() === "all submitted";
+}
+
 export function useSubmittedTimesheetReport(enabled = true) {
   const [rows, setRows] = useState([]);
   const [loading, setLoading] = useState(enabled);
@@ -58,9 +62,14 @@ export function useSubmittedTimesheetReport(enabled = true) {
     };
   }, [enabled]);
 
+  const notSubmittedRows = useMemo(
+    () => rows.filter((row) => !isFullySubmitted(row)),
+    [rows],
+  );
+
   const employees = useMemo(() => {
     const employeeMap = new Map();
-    rows.forEach((row) => {
+    notSubmittedRows.forEach((row) => {
       if (row.employeeId) {
         employeeMap.set(row.employeeId, {
           value: row.employeeId,
@@ -73,14 +82,14 @@ export function useSubmittedTimesheetReport(enabled = true) {
     return [...employeeMap.values()].sort((a, b) =>
       a.label.localeCompare(b.label),
     );
-  }, [rows]);
+  }, [notSubmittedRows]);
 
   const filteredRows = useMemo(
     () =>
-      rows.filter(
+      notSubmittedRows.filter(
         (row) => !employeeFilter || row.employeeId === employeeFilter,
       ),
-    [rows, employeeFilter],
+    [notSubmittedRows, employeeFilter],
   );
 
   const applyFilter = (nextEmployeeId = draftEmployeeFilter) => {
