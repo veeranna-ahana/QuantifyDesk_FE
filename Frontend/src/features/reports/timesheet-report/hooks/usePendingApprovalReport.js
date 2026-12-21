@@ -8,12 +8,17 @@ export function usePendingApprovalReport(sourceRows = []) {
   const [filters, setFilters] = useState(EMPTY_FILTERS);
   const [draftFilters, setDraftFilters] = useState(EMPTY_FILTERS);
 
+  const pendingRows = useMemo(
+    () => sourceRows.filter((row) => Number(row.pendingHours) > 0),
+    [sourceRows],
+  );
+
   const options = useMemo(() => {
     const employees = new Map();
     const projectNames = new Map();
     const categoryCodes = new Map();
 
-    sourceRows.forEach((row) => {
+    pendingRows.forEach((row) => {
       const employeeValue = row.memberId || row.memberName;
       if (employeeValue) {
         employees.set(employeeValue, {
@@ -45,18 +50,18 @@ export function usePendingApprovalReport(sourceRows = []) {
       projectNames: sorted(projectNames),
       categoryCodes: sorted(categoryCodes),
     };
-  }, [sourceRows]);
+  }, [pendingRows]);
 
   const filteredRows = useMemo(
     () =>
-      sourceRows.filter(
+      pendingRows.filter(
         (row) =>
           (!filters.employeeId ||
             (row.memberId || row.memberName) === filters.employeeId) &&
           (!filters.categoryCode || row.category === filters.categoryCode) &&
           (!filters.projectName || row.projectName === filters.projectName),
       ),
-    [sourceRows, filters],
+    [pendingRows, filters],
   );
 
   const applyFilters = (nextFilters = draftFilters) => {
