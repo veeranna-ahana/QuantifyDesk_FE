@@ -4,6 +4,29 @@
 ---------------------------------------- */
 
 :root {
+  /* ── Project status palette (cards, health overview, distribution, badges) ── */
+  --color-status-all: #2563eb;
+  --color-status-all-soft: #eff6ff;
+  --color-status-all-line: #bfdbfe;
+  --color-status-progress: #f59e0b;
+  --color-status-progress-light: #f59e0b;
+  --color-status-delayed: #ef4444;
+  --color-status-progress-soft: #fef3c7;
+  --color-status-progress-ink: #d97706;
+  --color-status-progress-line: #fef3c7;
+  --color-status-hold: #64748b;
+  --color-status-hold-light: #94a3b8;
+  --color-status-hold-soft: #f1f5f9;
+  --color-status-hold-line: #cbd5e1;
+  --color-status-done: #10b981;
+  --color-status-done-light: #10b981;
+  --color-status-done-deep: #059669;
+  --color-status-done-soft: #d1fae5;
+  --color-status-done-ink: #059669;
+  --color-status-done-line: #d1fae5;
+  --color-status-chip-radius: 12px;
+  --color-status-track: #eef2f6;
+
   /* ── Spacing ── */
   --spacing-1: 4px;
   --spacing-2: 8px;
@@ -302,7 +325,8 @@
   --color-member-popover-row-bg: rgba(247, 241, 255, 0.5);
   --color-member-popover-warning-bg: rgba(253, 230, 138, 0.2);
   --color-member-popover-tag-bg: #e6e0f3;
-  --shadow-member-popover: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1);
+  --shadow-member-popover:
+    0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1);
   --shadow-member-summary: 0 1px 2px rgba(0, 0, 0, 0.04);
   --size-timesheet-table-min-width: 1600px;
   --size-timesheet-task-description: 340px;

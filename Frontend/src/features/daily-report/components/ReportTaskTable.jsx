@@ -16,10 +16,8 @@ import { cn } from "@/lib/cn";
 const COLUMNS = [
   "Task Classification",
   "Task",
+  "Milestone",
   "Owner",
-  "Role",
-  "Task Type",
-  "Unit",
   "Risk Category",
   "Planned Date",
   "Actual & Variance",
@@ -143,23 +141,11 @@ export function ReportTaskTable({ tasks, showLastCompleted = false }) {
                   <div className="text-[11px] text-ink-muted">{t.taskCode}</div>
                 )}
               </TableCell>
+              <TableCell className="min-w-[160px] text-ink-secondary">
+                {t.milestoneName || "—"}
+              </TableCell>
               <TableCell className="whitespace-nowrap font-medium">
                 {t.ownerName}
-              </TableCell>
-              <TableCell>
-                {/* Role / Task Type / Unit come from Quantify's own task_info row (role, task_type,
-                  unit — see dailyReport.controller.js), not PMS. When that task was never mapped
-                  in Quantify, these are genuinely null, not just a missing label — "Fullstack" /
-                  "Development" / "1 Unit" used to be shown as made-up fallbacks regardless, which
-                  made an unmapped task look fully configured. Showing "—" instead is the honest
-                  signal that this task still needs its Role/Task Type/Unit set. */}
-                <Tag>{t.role || t.ownerRole || "—"}</Tag>
-              </TableCell>
-              <TableCell>
-                <Tag>{t.taskType || "—"}</Tag>
-              </TableCell>
-              <TableCell>
-                <Tag>{t.unit || "—"}</Tag>
               </TableCell>
               <TableCell>
                 <Tag>{t.riskCategory || "—"}</Tag>

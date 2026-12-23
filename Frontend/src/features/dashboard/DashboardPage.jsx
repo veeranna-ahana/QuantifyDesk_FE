@@ -1,11 +1,11 @@
 import { PageHeader } from "@/components/layout/PageHeader";
-import { StatCard } from "@/components/ui/StatCard";
 
 import { DashboardSkeleton } from "./components/DashboardSkeleton";
 import { EmployeeUtilization } from "./components/EmployeeUtilization";
 import { HealthOverview } from "./components/HealthOverview";
 import { ProjectPerformanceTable } from "./components/ProjectPerformanceTable";
 import { StatusDistribution } from "./components/StatusDistribution";
+import { StatusSummaryCards } from "./components/StatusSummaryCards";
 import { useDashboard } from "./hooks/useDashboard";
 
 export default function DashboardPage() {
@@ -19,31 +19,7 @@ export default function DashboardPage() {
         title="Project Utilization"
         subtitle="Department-wide delivery, utilization and operational health"
       />
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <StatCard
-          label="All Projects"
-          value={k.totalProjects}
-          caption="Total portfolio"
-        />
-        <StatCard
-          label="In Progress"
-          value={k.inProgress}
-          caption="Active delivery"
-          tone="info"
-        />
-        <StatCard
-          label="Completed"
-          value={k.completed}
-          caption="Delivered projects"
-          tone="success"
-        />
-        <StatCard
-          label="Delayed"
-          value={k.delayed}
-          caption="Behind schedule"
-          tone="danger"
-        />
-      </div>
+      <StatusSummaryCards cards={d.cards} />
       <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
         <HealthOverview rows={d.health} totalProjects={k.totalProjects} />
         <StatusDistribution

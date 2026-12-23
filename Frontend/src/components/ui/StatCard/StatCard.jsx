@@ -17,10 +17,23 @@ const valueStyles = cva("font-semibold leading-tight", {
   defaultVariants: { tone: "default", size: "lg" },
 });
 
-/**
- * Metric tile: value + label (+ caption, icon).
- * `centered` centres the text; `filled` tints the whole tile with the tone (used for alerts, e.g. over-utilised).
- */
+// Tile colors when `filled` tints the whole card with a danger / warning / success tone
+const FILLED = {
+  danger: {
+    card: "bg-badge-danger-bg border-l-badge-danger-ink",
+    text: "text-badge-danger-ink",
+  },
+  warning: {
+    card: "bg-badge-warning-bg border-l-badge-warning-ink",
+    text: "text-badge-warning-ink",
+  },
+  success: {
+    card: "bg-badge-success-bg border-l-badge-success-ink",
+    text: "text-badge-success-ink",
+  },
+};
+
+// Metric tile: value + label (+ caption, icon); `centered` centres text, `filled` tints the tile with its tone
 export function StatCard({
   label,
   value,
@@ -32,6 +45,7 @@ export function StatCard({
   filled = false,
   className,
 }) {
+  const fill = filled ? FILLED[tone] : null;
   return (
     <div
       className={cn(
@@ -39,7 +53,7 @@ export function StatCard({
         tone === "danger"
           ? "border-line-card border-l-badge-danger-ink"
           : "border-line-card",
-        filled && tone === "danger" ? "bg-badge-danger-bg" : "",
+        fill?.card,
         centered && "items-center justify-center text-center",
         className,
       )}
@@ -53,9 +67,7 @@ export function StatCard({
         <span
           className={cn(
             "order-2 truncate text-xs",
-            filled && tone === "danger"
-              ? "text-badge-danger-ink"
-              : "text-ink-secondary",
+            fill ? fill.text : "text-ink-secondary",
           )}
         >
           {label}
@@ -67,9 +79,7 @@ export function StatCard({
           <span
             className={cn(
               "order-3 text-[11px]",
-              filled && tone === "danger"
-                ? "font-semibold text-badge-danger-ink"
-                : "text-ink-muted",
+              fill ? `font-semibold ${fill.text}` : "text-ink-muted",
             )}
           >
             {caption}

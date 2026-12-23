@@ -3,6 +3,7 @@ import { Search } from "lucide-react";
 import { Card } from "@/components/ui/Card";
 import { FilterTabs } from "@/components/ui/FilterTabs";
 import { Input } from "@/components/ui/Input";
+import { MAIN_STATUS_LIST } from "@/lib/projectStatus";
 
 export function ProjectsFilterBar({
   searchQuery,
@@ -13,11 +14,12 @@ export function ProjectsFilterBar({
 }) {
   const tabs = [
     { id: "all", label: `All (${counts.all ?? 0})` },
-    { id: "Approved", label: `Approved (${counts.Approved ?? 0})` },
-    { id: "Inactive", label: `Inactive (${counts.Inactive ?? 0})` },
-    { id: "On Hold", label: `On Hold (${counts["On Hold"] ?? 0})` },
-    { id: "Completed", label: `Completed (${counts.Completed ?? 0})` },
+    ...MAIN_STATUS_LIST.map((s) => ({
+      id: s,
+      label: `${s} (${counts[s] ?? 0})`,
+    })),
   ];
+
   return (
     <Card className="flex flex-wrap items-center justify-between gap-3 p-3">
       <Input
@@ -28,7 +30,7 @@ export function ProjectsFilterBar({
         placeholder="Search by PMS ID, Project name, or Client..."
         value={searchQuery}
         onChange={(e) => onSearchChange(e.target.value)}
-        onClear={() => onSearchChange('')}
+        onClear={() => onSearchChange("")}
         wrapperClassName="w-full max-w-md flex-1"
       />
       <FilterTabs

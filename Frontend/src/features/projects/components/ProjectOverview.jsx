@@ -13,23 +13,17 @@ import {
   TableRow,
 } from "@/components/ui/Table";
 import { cn } from "@/lib/cn";
-import { statusVariant } from "@/lib/status";
 
 import { formatDayMonthYear } from "../utils/formatProjectDate";
+import { ProjectStatusBadge } from "./ProjectStatusBadge";
 
-// Hours are often the result of a division/sum of fractional values (e.g. minutes converted to
-// hours), which can land on a binary floating-point value like 680.8000000000001 instead of a
-// clean 680.8 — rounding to 2 decimals and trimming trailing zeros keeps the display honest
-// without introducing any fake precision of our own.
+// Rounds hours to at most 2 decimals for display
 const formatHours = (value) => {
   const num = Number(value) || 0;
   return Number(num.toFixed(2)).toString();
 };
 
-// Requested palette (indigo / emerald / amber / red / violet / pink) — picked so adjacent entries
-// differ in both hue AND lightness/saturation, not just hue, which is what actually reads as
-// "different colors" at a glance rather than two shades of the same color. Repeats past 6 members
-// with a shifted lightness (see sliceColor) so a second lap still looks distinct from the first.
+// Requested palette (indigo / emerald / amber / red / violet / pink)
 const CATEGORICAL_PALETTE = [
   "#6366F1", // indigo
   "#10B981", // emerald
@@ -42,8 +36,7 @@ const sliceColor = (index) => {
   const lap = Math.floor(index / CATEGORICAL_PALETTE.length);
   const base = CATEGORICAL_PALETTE[index % CATEGORICAL_PALETTE.length];
   if (lap === 0) return base;
-  // Second+ time around the palette (11th+ member) — darken progressively so it's still visibly
-  // distinct from the first lap's use of the same base color, instead of an exact repeat.
+  // Past the palette length, colors repeat
   return `color-mix(in srgb, ${base} ${Math.max(40, 100 - lap * 20)}%, black)`;
 };
 
@@ -58,19 +51,13 @@ const EMPTY_OVERVIEW = {
   risk: null,
 };
 
-/**
- * Pie chart drawn as plain SVG (no chart library needed).
- * Sliced by each member's number of assigned Tasks (m.tasks) — not by Units.
- */
+// Pie chart drawn as plain SVG (no chart library needed)
 function PieChart({ members }) {
   const size = 160;
   const c = size / 2;
   const r = 62;
   const total = members.reduce((s, m) => s + m.tasks, 0);
-  // hovered holds the slice's own data plus the mouse position *within this component's own
-  // wrapper div* (clientX/Y minus that div's own bounding rect) — a plain native <title> tooltip
-  // can't be styled at all (it's the browser's own OS-drawn yellow box), so this renders a real,
-  // themed tooltip positioned next to the cursor instead.
+  // Hovered slice plus mouse position within the wrapper, for the tooltip
   const [hovered, setHovered] = useState(null);
   if (total === 0) return null;
   const starts = members.reduce(
@@ -136,37 +123,24 @@ function PieChart({ members }) {
   );
 }
 
-/**
- * Project Overview tab: summary tiles, work allocation pie, team table, allocation / timesheet
- * table. All real data now (from GET /api/import-project/:id's `project_info` + `overview`), no
- * mock fallback.
- *
- * Two things have no real source yet, and show 0/"—" rather than a guessed value:
- *   - Logged Hours (needs HRMS's per-project timesheet data — no confirmed link yet between our
- *     project_code and HRMS's own project_code)
- *   - Risk (PMS has no project-level risk field, and we don't store one locally either)
- */
+// Project Overview tab: summary tiles, work allocation pie, team table, allocation / timesheet table
 export function ProjectOverview({ project, overview, totalTasks = 0 }) {
   const o = overview || EMPTY_OVERVIEW;
   const name = project?.project_name || "—";
   const code = project?.pms_id ? `PMS-${project.pms_id}` : "—";
-  const status = project?.project_status || "—";
+  const status = project?.project_status || null;
+  const subStatus = project?.project_sub_status || null;
   const risk = o.risk; // null until there's a real source — see comment above
-  // Planned vs Actual, shown separately — PMS tracks both independently, and a project that's
-  // slipped will have them differ (e.g. actual_start_date after planned_start_date, or
-  // actual_end_date not set yet on an in-progress project). Falls back to the old single
-  // planned-only fields (start_date/end_date) if a not-yet-refreshed API response doesn't have
-  // the explicit planned_/actual_ fields yet, so this doesn't regress on stale data.
+  // Planned vs actual dates, with fallback to the older planned-only fields
   const plannedStart = project?.planned_start_date ?? project?.start_date;
   const plannedEnd = project?.planned_end_date ?? project?.end_date;
   const actualStart = project?.actual_start_date;
   const actualEnd = project?.actual_end_date;
 
-  const utilizationPercent =
-    o.total_hours_allocated > 0
-      ? Math.round((o.total_hours_utilized / o.total_hours_allocated) * 100)
-      : null;
-  const overUtilized = utilizationPercent !== null && utilizationPercent > 100;
+  // Card tone from the backend's hours_health (red / amber / green, see helpers/projectHealth.js)
+  const hoursTone = { red: "danger", amber: "warning", green: "success" }[
+    o.hours_health
+  ];
 
   return (
     <div className="flex w-full flex-col gap-3">
@@ -178,9 +152,7 @@ export function ProjectOverview({ project, overview, totalTasks = 0 }) {
           </p>
         </div>
         <div className="flex items-center gap-2">
-          <Badge variant={statusVariant(status)} dot>
-            {status}
-          </Badge>
+          <ProjectStatusBadge status={status} subStatus={subStatus} dot />
           {risk && (
             <Badge
               variant={
@@ -226,15 +198,10 @@ export function ProjectOverview({ project, overview, totalTasks = 0 }) {
         />
         <StatCard
           centered
-          filled={overUtilized}
-          tone={overUtilized ? "danger" : undefined}
+          filled={Boolean(hoursTone)}
+          tone={hoursTone}
           label="Total Hours Utilized"
           value={`${formatHours(o.total_hours_utilized)}h`}
-          caption={
-            utilizationPercent === null
-              ? "No logged hours yet"
-              : `${overUtilized ? "OVER UTILIZED" : "Utilized"} · ${utilizationPercent}%`
-          }
         />
       </div>
 
@@ -403,9 +370,7 @@ export function ProjectOverview({ project, overview, totalTasks = 0 }) {
                 <TableCell className="text-ink-secondary">
                   {r.role || "—"}
                 </TableCell>
-                {/* <TableCell className="font-semibold text-action-primary">
-                  {r.units}
-                </TableCell> */}
+                {/* <TableCell className="font-semibold text-action-primary"> {r.units} </TableCell> */}
                 <TableCell>{r.tasks}</TableCell>
                 <TableCell className="font-semibold text-badge-success-ink">
                   {r.completed}
@@ -453,13 +418,11 @@ export function ProjectOverview({ project, overview, totalTasks = 0 }) {
                   )}
                 </TableCell>
                 <TableCell>
-                  {r.status ? (
-                    <Badge variant={statusVariant(r.status)} size="sm">
-                      {r.status}
-                    </Badge>
-                  ) : (
-                    <span className="text-ink-muted">—</span>
-                  )}
+                  <ProjectStatusBadge
+                    status={r.status}
+                    subStatus={r.sub_status}
+                    size="sm"
+                  />
                 </TableCell>
               </TableRow>
             ))}
