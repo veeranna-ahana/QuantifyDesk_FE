@@ -23,12 +23,9 @@ export function WeekdayDatePicker({
   const [open, setOpen] = useState(false);
   const rootRef = useRef(null);
 
-  const selected = value
-    ? parse(value, "yyyy-MM-dd", new Date())
-    : undefined;
+  const selected = value ? parse(value, "yyyy-MM-dd", new Date()) : undefined;
 
-  const selectedValid =
-    selected && isValid(selected) ? selected : undefined;
+  const selectedValid = selected && isValid(selected) ? selected : undefined;
 
   const minDateObj = minDate
     ? parse(minDate, "yyyy-MM-dd", new Date())
@@ -56,7 +53,7 @@ export function WeekdayDatePicker({
   return (
     <div ref={rootRef} className={`relative flex flex-col ${wrapperClassName}`}>
       {label && (
-        <label className="mb-1 text-[11px] font-medium text-ink-muted">
+        <label className="mb-0.5 whitespace-nowrap text-[12px] font-semibold leading-[14px] text-ink-secondary">
           {label}
         </label>
       )}
@@ -237,12 +234,12 @@ export function WeekdayDatePicker({
                 const d = new Date(
                   date.getFullYear(),
                   date.getMonth(),
-                  date.getDate()
+                  date.getDate(),
                 );
                 const min = new Date(
                   minDateValid.getFullYear(),
                   minDateValid.getMonth(),
-                  minDateValid.getDate()
+                  minDateValid.getDate(),
                 );
                 if (d < min) return true;
               }

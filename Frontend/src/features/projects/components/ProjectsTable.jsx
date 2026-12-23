@@ -1,6 +1,5 @@
 import { Eye } from "lucide-react";
 
-import { Badge } from "@/components/ui/Badge";
 import { IconButton } from "@/components/ui/IconButton";
 import { Skeleton } from "@/components/ui/Skeleton";
 import {
@@ -11,9 +10,10 @@ import {
   TableHeaderCell,
   TableRow,
 } from "@/components/ui/Table";
-import { statusVariant } from "@/lib/status";
+import { MAIN_STATUS } from "@/lib/projectStatus";
 
 import { formatShortDate } from "../utils/formatProjectDate";
+import { ProjectStatusBadge } from "./ProjectStatusBadge";
 
 function TimelineRow({ label, from, to, running }) {
   return (
@@ -139,9 +139,7 @@ export function ProjectsTable({ projects, loading, error, pageSize, onView }) {
                     from={planStart}
                     to={formatShortDate(p.endDate)}
                   />
-                  {/* ACT's "to" used to always show the PLANNED end date, never the actual one —
-                    fixed to use p.actualEndDate when PMS has recorded one; "Running" only shows
-                    while there's genuinely no actual end date yet. */}
+                  {/* "Running" while an in-progress project has no actual end date */}
                   <TimelineRow
                     label="ACT"
                     from={
@@ -154,12 +152,17 @@ export function ProjectsTable({ projects, loading, error, pageSize, onView }) {
                         ? formatShortDate(p.actualEndDate)
                         : formatShortDate(p.endDate)
                     }
-                    running={!p.actualEndDate && p.status === "In Progress"}
+                    running={
+                      !p.actualEndDate && p.status === MAIN_STATUS.IN_PROGRESS
+                    }
                   />
                 </TableCell>
                 <TableCell>{p.owner}</TableCell>
                 <TableCell className="text-center">
-                  <Badge variant={statusVariant(p.status)}>{p.status}</Badge>
+                  <ProjectStatusBadge
+                    status={p.status}
+                    subStatus={p.subStatus}
+                  />
                 </TableCell>
                 <TableCell className="text-right">
                   <IconButton

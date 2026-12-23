@@ -9,6 +9,7 @@ const fillStyles = cva("h-full rounded-full transition-all", {
       success: "bg-progress-success",
       warning: "bg-badge-warning-ink",
       danger: "bg-badge-danger-ink",
+      info: "bg-badge-info-ink",
     },
   },
   defaultVariants: { tone: "brand" },

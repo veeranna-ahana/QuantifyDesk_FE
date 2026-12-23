@@ -1,31 +1,27 @@
 import { Building2, Calendar, Hash, Loader2, Pencil, User } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 
-import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Tabs } from "@/components/ui/Tabs";
-import { statusVariant } from "@/lib/status";
 
 import { DocumentChecklist } from "../components/DocumentChecklist";
 import { EffortPanel } from "../components/EffortPanel";
 import { ProjectInfoPanel } from "../components/ProjectInfoPanel";
 import { ProjectOverview } from "../components/ProjectOverview";
+import { ProjectStatusBadge } from "../components/ProjectStatusBadge";
 import { TaskInfoPanel } from "../components/TaskInfoPanel";
 import { TimesheetPanel } from "../components/TimesheetPanel";
 import { DETAIL_TABS } from "../constants";
 import { useProjectDetails } from "../hooks/useProjectDetails";
 import { formatProjectDate } from "../utils/formatProjectDate";
 
-// The four tabs that can be edited on their own (Project Overview and Timesheet Data are read-only).
+// Tabs that can be edited on their own (Project Overview, Task Info and Timesheet Data are read-only)
 const EDIT_LABELS = {
   "Project Info": "Edit Project Info",
-  "Task Info": "Edit Task Info",
   "Effort Details": "Edit Effort Details",
   "Documents Checklist": "Edit Documents",
 };
-// PMS dates are full ISO timestamps ("...T18:30:00.000Z", really midnight IST stored as UTC) —
-// formatProjectDate converts them to their IST calendar date (fixed zone), so the result doesn't
-// depend on the browser timezone.
+// Formats PMS ISO timestamps as IST calendar dates
 const fmt = formatProjectDate;
 
 // eslint-disable-next-line no-unused-vars
@@ -54,13 +50,12 @@ export default function ProjectDetailsPage() {
     );
   }
 
-  // d.project is the whole GET /api/import-project/:id response (project_info, task_info,
-  // effort_estimates, documents, overview) — `p` here is just its project_info sub-object, the
-  // flat shape the header and (not-yet-wired) ProjectInfoPanel already expect.
+  // `p` is the project_info part of the view response
   const p = d.project?.project_info;
   const overview = d.project?.overview;
   const name = p?.project_name || "—";
-  const status = p?.project_status || "—";
+  const status = p?.project_status || null;
+  const subStatus = p?.project_sub_status || null;
   const pmsId = p?.pms_id ? `PMS-${p.pms_id}` : "—";
   const client = p?.customer_name || "—";
   const owner = p?.project_coordinator || "—";
@@ -99,9 +94,13 @@ export default function ProjectDetailsPage() {
           <div className="flex min-w-0 flex-col gap-1">
             <div className="flex items-center gap-2">
               <h1 className="text-xl font-semibold text-ink-primary">{name}</h1>
-              <Badge variant={statusVariant(status)} shape="chip" dot size="sm">
-                {status}
-              </Badge>
+              <ProjectStatusBadge
+                status={status}
+                subStatus={subStatus}
+                shape="chip"
+                size="sm"
+                dot
+              />
             </div>
             <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
               <Meta icon={Hash}>{pmsId}</Meta>
@@ -123,9 +122,7 @@ export default function ProjectDetailsPage() {
       </div>
       <Tabs items={DETAIL_TABS} value={d.activeTab} onChange={d.changeTab} />
 
-            <div className="sticky top-[var(--details-header-h,88px)] z-10 bg-surface py-1">
-        
-      </div>
+      <div className="sticky top-[var(--details-header-h,88px)] z-10 bg-surface py-1"></div>
 
       <div className="w-full">
         {d.activeTab === "Project Overview" && (
@@ -147,12 +144,8 @@ export default function ProjectDetailsPage() {
         )}
         {d.activeTab === "Task Info" && (
           <TaskInfoPanel
-            mode={modeFor("Task Info")}
-            onBack={d.cancelEdit}
-            onNext={() => d.saveTab("Task Info")}
-            nextLoading={d.saving}
+            mode="view"
             milestones={d.taskMilestones}
-            onMilestonesChange={d.setTaskMilestones}
             projectContext={projectContext}
           />
         )}

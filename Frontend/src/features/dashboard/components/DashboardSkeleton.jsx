@@ -1,4 +1,4 @@
-import { Skeleton } from '@/components/ui/Skeleton';
+import { Skeleton } from "@/components/ui/Skeleton";
 
 /** Skeleton card matching a StatCard tile */
 function StatCardSkeleton() {
@@ -29,7 +29,11 @@ function TableRowSkeleton({ cols = 6 }) {
   return (
     <div className="flex items-center gap-4 border-b border-line-card px-4 py-3">
       {Array.from({ length: cols }).map((_, i) => (
-        <Skeleton key={i} className="h-3 flex-1 rounded" style={{ maxWidth: i === 0 ? 180 : 100 }} />
+        <Skeleton
+          key={i}
+          className="h-3 flex-1 rounded"
+          style={{ maxWidth: i === 0 ? 180 : 100 }}
+        />
       ))}
     </div>
   );
@@ -47,7 +51,9 @@ export function DashboardSkeleton() {
 
       {/* 4 StatCards */}
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        {Array.from({ length: 4 }).map((_, i) => <StatCardSkeleton key={i} />)}
+        {Array.from({ length: 4 }).map((_, i) => (
+          <StatCardSkeleton key={i} />
+        ))}
       </div>
 
       {/* HealthOverview + StatusDistribution */}
@@ -59,7 +65,9 @@ export function DashboardSkeleton() {
             <Skeleton className="h-3 w-20" />
           </div>
           <div className="flex flex-col gap-3">
-            {Array.from({ length: 4 }).map((_, i) => <HealthRowSkeleton key={i} />)}
+            {Array.from({ length: 4 }).map((_, i) => (
+              <HealthRowSkeleton key={i} />
+            ))}
           </div>
         </div>
 
@@ -94,11 +102,13 @@ export function DashboardSkeleton() {
         </div>
         {/* Table header */}
         <div className="flex items-center gap-4 bg-surface-table-head px-4 py-2.5 border-b border-line-table-head">
-          {['w-40', 'w-16', 'w-20', 'w-20', 'w-24', 'w-16'].map((w, i) => (
+          {["w-40", "w-16", "w-20", "w-20", "w-24", "w-16"].map((w, i) => (
             <Skeleton key={i} className={`h-2.5 ${w}`} />
           ))}
         </div>
-        {Array.from({ length: 6 }).map((_, i) => <TableRowSkeleton key={i} cols={6} />)}
+        {Array.from({ length: 6 }).map((_, i) => (
+          <TableRowSkeleton key={i} cols={6} />
+        ))}
       </div>
 
       {/* Employee Utilization Table */}
@@ -112,12 +122,17 @@ export function DashboardSkeleton() {
         </div>
         {/* Table header */}
         <div className="flex items-center gap-4 bg-surface-table-head px-4 py-2.5 border-b border-line-table-head">
-          {['w-36', 'w-20', 'w-28', 'w-24', 'w-20', 'w-28', 'w-16'].map((w, i) => (
-            <Skeleton key={i} className={`h-2.5 ${w}`} />
-          ))}
+          {["w-36", "w-20", "w-28", "w-24", "w-20", "w-28", "w-16"].map(
+            (w, i) => (
+              <Skeleton key={i} className={`h-2.5 ${w}`} />
+            ),
+          )}
         </div>
         {Array.from({ length: 5 }).map((_, i) => (
-          <div key={i} className="flex items-center gap-4 border-b border-line-card px-4 py-3">
+          <div
+            key={i}
+            className="flex items-center gap-4 border-b border-line-card px-4 py-3"
+          >
             {/* Avatar + name */}
             <div className="flex items-center gap-2 w-36 shrink-0">
               <Skeleton className="h-8 w-8 rounded-full shrink-0" />

@@ -2,19 +2,24 @@ import { useEffect, useMemo, useRef, useState } from "react";
 
 import { timesheetReportService } from "../services/timesheetReport.service";
 import { exportRowsAsCsv } from "../utils/exportCsv";
+import { formatDateDDMMMYYYY } from "@/lib/date";
 
 function toSubmittedRow(row) {
   return {
     employeeId: row.employee_id,
     employeeName: row.employee_name,
-    fromDate: row.from_date,
-    toDate: row.to_date,
+    fromDate: formatDateDDMMMYYYY(row.from_date),
+    toDate: formatDateDDMMMYYYY(row.to_date),
     status: row.status,
   };
 }
 
 function isFullySubmitted(row) {
-  return String(row.status || "").trim().toLowerCase() === "all submitted";
+  return (
+    String(row.status || "")
+      .trim()
+      .toLowerCase() === "all submitted"
+  );
 }
 
 export function useSubmittedTimesheetReport(enabled = true) {

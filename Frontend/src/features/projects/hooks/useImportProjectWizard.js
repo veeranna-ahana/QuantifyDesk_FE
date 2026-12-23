@@ -45,28 +45,13 @@ const EMPTY_FORM = {
   projectManagerEmpId: "",
 };
 
-/**
- * State for the 4-step Import Project wizard: current step, PMS sync (real API,
- * via react-query) and the manual fields. Project Type options come from the
- * backend (project_type_catalog), not a hardcoded frontend list.
- *
- * Step 1's PMS selection is a searchable TITLE dropdown, not a typed numeric PMS ID — PMS mints a
- * brand-new project_id for every new VERSION of the same project (e.g. 1101 -> 1106 when a new
- * version is approved), flipping the old id's status to INACTIVE. A title survives across
- * versions; a numeric id doesn't, so typing a stale id used to silently sync a now-INACTIVE
- * project. Selecting a title resolves it to PMS's CURRENT project_id (getPmsProjectIdByTitle),
- * then syncs with that id exactly as before — `pmsId` below is that RESOLVED id, still what
- * ultimately gets stored/used everywhere downstream; only the Step 1 input mechanism changed.
- */
+// State for the 4-step Import Project wizard: step, PMS sync, form data and saving
 export function useImportProjectWizard() {
   const navigate = useNavigate();
   const { projectInfoId: routeProjectId } = useParams();
   const [searchParams] = useSearchParams();
   const [step, setStep] = useState(1);
-  // project_info_id of the project this wizard is working on. null until step 1 has been saved:
-  // the first "Save and Next" creates the project (it is a normal project from then on, listed in
-  // Projects like any other); every later "Save and Next" updates that same project. The current
-  // step is kept in the URL (?step=N) so a browser refresh resumes at the same step.
+  // project_info_id of the project this wizard is working on
   const [projectInfoId, setProjectInfoId] = useState(routeProjectId || null);
   const [saving, setSaving] = useState(false);
   const [loadingDraft, setLoadingDraft] = useState(Boolean(routeProjectId));
@@ -80,9 +65,7 @@ export function useImportProjectWizard() {
   const [documents, setDocuments] = useState([]);
   const [creating, setCreating] = useState(false);
 
-  // Backend-maintained Project Type dropdown (One Time Project / Managed
-  // Service / Staff Augmentation). No value is auto-selected — the user must
-  // explicitly pick one; the field starts on the "Select Project Type" placeholder.
+  // Project Type dropdown options from the backend
   const projectTypesQuery = useQuery({
     queryKey: ["project-types"],
     queryFn: async () => {
@@ -92,9 +75,7 @@ export function useImportProjectWizard() {
     staleTime: 5 * 60 * 1000,
   });
 
-  // Every distinct PMS project title, for Step 1's searchable dropdown — shown regardless of
-  // that title's current version's status (per confirmed decision); the APPROVED-only gate still
-  // lives server-side in syncPmsProject and rejects the sync itself if it isn't APPROVED.
+  // Every distinct PMS project title, for Step 1's searchable dropdown
   const projectTitlesQuery = useQuery({
     queryKey: ["pms-project-titles"],
     queryFn: async () => {
@@ -103,14 +84,6 @@ export function useImportProjectWizard() {
     },
     staleTime: 60 * 1000,
   });
-
-  // Task Info (Step 2) no longer auto-seeds Effort Estimate (Step 3) rows. Previously, tagging a
-  // task with a Role auto-added that task's PMS owner as a member under that role in Effort
-  // Estimate — per request, Step 3 now only ever shows the role rows themselves; the user adds
-  // members to a role manually via "+ Add Member", same as before this feature existed.
-  const handleTaskMilestonesChange = (next) => {
-    setTaskMilestones(next);
-  };
 
   const syncMutation = useMutation({
     mutationFn: (id) => syncPmsProject(id),
@@ -122,13 +95,7 @@ export function useImportProjectWizard() {
         return;
       }
       setPms(mapProjectDetailsToPmsFields(projectDetails));
-      // Freshly synced tasks always start with role='' (see mapPmsToMilestones), so this can't
-      // seed anything yet — routed through the same handler anyway so the two never drift apart.
-      // (handleSync below already cleared form/effortRows/documents before this call went out,
-      // so this seeds from a clean slate, not a previous project's rows.)
-      handleTaskMilestonesChange(
-        mapPmsToMilestones(milestoneDetails, tasksDetails),
-      );
+      setTaskMilestones(mapPmsToMilestones(milestoneDetails, tasksDetails));
       setSynced(true);
     },
     onError: (err) => {
@@ -136,16 +103,11 @@ export function useImportProjectWizard() {
         err.response?.data?.message || "Failed to sync project from PMS.";
       toast.error(message);
       setSynced(false);
-      // Nothing else to reset here — handleSync already cleared every field below before this
-      // request was even sent, so a rejected/failed sync (e.g. a non-APPROVED PMS status) is
-      // never left showing the PREVIOUS PMS ID's data, which is what made a rejected sync look
-      // like it had silently kept and carried forward the old project's values.
+      // Nothing else to reset here
     },
   });
 
   // Resolves the selected title to PMS's CURRENT project_id, then feeds that resolved id into the
-  // existing syncMutation unchanged — same pipeline, same server-side APPROVED gate, just fed by a
-  // title-derived id instead of a typed one.
   const resolveMutation = useMutation({
     mutationFn: (title) => getPmsProjectIdByTitle(title),
     onSuccess: (data) => {
@@ -167,10 +129,7 @@ export function useImportProjectWizard() {
     },
   });
 
-  // Single entry point for Step 1 now that there's no separate typed-ID + Sync-button step:
-  // picking a title itself clears every field (same reasoning as the old handleSync — a
-  // failed/rejected resolve or sync must never leave the PREVIOUS title's data on screen) and
-  // fires the whole resolve -> sync chain automatically.
+  // Picking a project title resolves it to the current PMS id and syncs
   const selectProjectTitle = (title) => {
     setProjectTitleRaw(title);
     setPmsIdRaw("");
@@ -183,8 +142,7 @@ export function useImportProjectWizard() {
     if (title) resolveMutation.mutate(title);
   };
 
-  // Resuming after a browser refresh on /projects/import/:projectInfoId?step=N: rebuild every
-  // step's state from what was saved, and continue at step N.
+  // On refresh, rebuild every step's state from the saved draft
   const hydratedFor = useRef(null);
   useEffect(() => {
     if (!routeProjectId) return;
@@ -248,12 +206,10 @@ export function useImportProjectWizard() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [routeProjectId]);
 
-  // The body every save sends: only what we own — PMS-owned fields are never sent (the backend
-  // re-derives them live from PMS). `documents` only includes rows that actually got a link.
+  // The body every save sends: only what we own
   const buildBody = () => ({
     pms_project_id: pmsId.trim(),
-    // Stored once into project_info.project_title so the Projects list still has a real title even
-    // if a later live PMS lookup fails or this project_id goes INACTIVE.
+    // Stored so the Projects list has a title even if a live PMS lookup fails
     pms_project_title: pms.projectName || projectTitle || null,
     project_info: {
       project_type: form.projectType || null,
@@ -270,14 +226,8 @@ export function useImportProjectWizard() {
         .filter((t) => t.pmsTaskId)
         .map((t) => ({
           pms_task_id: t.pmsTaskId,
-          // PMS's stable per-task id — lets the backend re-find this row's Role/Task Type/Unit
-          // after a future PMS version bump changes pms_task_id.
           task_uuid: t.pmsTaskUuid || null,
-          // Defaults to PMS's own assignee for this task — role/task_type/unit are ours to overlay.
           emp_id: t.pmsEmpId || null,
-          role: t.role || null,
-          task_type: t.taskType || null,
-          unit: t.unit || null,
         })),
     ),
     effort_estimates: effortRows.map((r) => ({
@@ -286,8 +236,7 @@ export function useImportProjectWizard() {
       effort_days: Number(r.effortDays) || 0,
       buffer_days: Number(r.bufferDays) || 0,
     })),
-    // A checklist document is either one of the fixed document_master rows (documentId set) or a
-    // custom one from "Add Document" (documentId null, only a name).
+    // A master document (documentId) or a custom one (name only)
     documents: documents
       .filter((d) => d.link)
       .map((d) => ({
@@ -307,9 +256,7 @@ export function useImportProjectWizard() {
     }
   };
 
-  // "Save and Next": saves everything entered so far, then moves to the next step. Step 1 creates
-  // the project (a normal project from then on); later steps update it. Nothing is lost on refresh
-  // or when leaving the page — reopen it from Projects (View / Edit) at any time.
+  // "Save and Next": saves everything entered so far, then moves to the next step
   const saveAndNext = async () => {
     if (!pmsId.trim()) {
       toast.error("Sync a PMS project first.");
@@ -353,12 +300,7 @@ export function useImportProjectWizard() {
     projectInfoId,
     back: () => goToStep(step - 1),
     cancel: () => navigate("/projects"),
-    // Collects Steps 1-4 into the shape POST /api/import-project expects, and sends only what
-    // we actually own — PMS-owned fields (title, dates, status, description, task title/owner,
-    // dependency, etc.) are never sent, since the backend re-derives all of that live from PMS
-    // by pms_project_id. `documents` only includes rows that actually got a link — a document
-    // left "Pending" just isn't sent, and stays Pending until someone adds a link later.
-    // Final step ("Save and Finish"): saves everything and goes back to the Projects list.
+    // Final create: sends Steps 1-4 to POST /api/import-project
     create: async () => {
       if (!pmsId.trim()) {
         toast.error("Sync a PMS project first.");
@@ -394,24 +336,16 @@ export function useImportProjectWizard() {
       label: t,
     })),
     loadingProjectTitles: projectTitlesQuery.isLoading,
-    // Covers both network round-trips (title -> id, then id -> full sync) so the UI shows one
-    // continuous spinner across the whole selection instead of flickering between the two.
+    // One spinner across both lookups (title → id, then sync)
     syncing: resolveMutation.isPending || syncMutation.isPending,
     values,
     changeValue,
-    // The wizard hook is the one thing that survives step navigation (its own state isn't
-    // unmounted when a step's component is), so Task Info's edits are written back here via
-    // setTaskMilestones rather than living in TaskInfoPanel/useTaskInfo's own local state —
-    // otherwise leaving and returning to Step 2 silently discarded every edit. Wrapped so every
-    // Task Info change also seeds any newly-tagged (role, owner) pair into Effort Estimate.
+    // Read-only Task Info data; sent as `tasks` on create
     taskMilestones,
-    setTaskMilestones: handleTaskMilestonesChange,
-    // Same reasoning as taskMilestones above: Effort Estimate's added/removed members must live
-    // here, not in EffortPanel/useEffortEstimate's own state, or they're lost on step navigation.
+    // Kept here, not in EffortPanel, so added members survive step navigation
     effortRows,
     setEffortRows,
-    // Document Checklist (Step 4): same reasoning — added links must live here so they survive
-    // step navigation, and this is also what gets sent (as `documents`) to Create Project.
+    // Document links, kept here so they survive step navigation
     documents,
     setDocuments,
     projectTypeOptions: projectTypesQuery.data?.projectTypes || [],

@@ -1,8 +1,14 @@
 import { useMemo, useState } from "react";
 
 import { exportRowsAsCsv } from "../utils/exportCsv";
+import { getAllocationStatus } from "../utils/allocationStatus";
 
-const EMPTY_FILTERS = { employeeId: "", categoryCode: "", projectName: "" };
+const EMPTY_FILTERS = {
+  employeeId: "",
+  categoryCode: "",
+  projectName: "",
+  utilizationStatus: "",
+};
 
 export function usePendingApprovalReport(sourceRows = []) {
   const [filters, setFilters] = useState(EMPTY_FILTERS);
@@ -59,7 +65,9 @@ export function usePendingApprovalReport(sourceRows = []) {
           (!filters.employeeId ||
             (row.memberId || row.memberName) === filters.employeeId) &&
           (!filters.categoryCode || row.category === filters.categoryCode) &&
-          (!filters.projectName || row.projectName === filters.projectName),
+          (!filters.projectName || row.projectName === filters.projectName) &&
+          (!filters.utilizationStatus ||
+            getAllocationStatus(row) === filters.utilizationStatus),
       ),
     [pendingRows, filters],
   );

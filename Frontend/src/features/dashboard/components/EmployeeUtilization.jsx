@@ -48,9 +48,9 @@ export function EmployeeUtilization({ d }) {
             leadingIcon={<Search className="h-4 w-4" />}
             value={d.employeeSearch}
             onChange={(e) => d.setEmployeeSearch(e.target.value)}
-            onClear={() => d.setEmployeeSearch('')}
+            onClear={() => d.setEmployeeSearch("")}
             size="md"
-            wrapperClassName="w-48"
+            wrapperClassName="w-72"
           />
           <Select
             aria-label="Role"
@@ -76,7 +76,7 @@ export function EmployeeUtilization({ d }) {
               Occupied Days &amp; Window
             </TableHeaderCell>
             <TableHeaderCell className={HEAD}>
-              Total Utilization
+              Logged Percentage
             </TableHeaderCell>
             <TableHeaderCell className={cn(HEAD, "w-12")}>
               <span className="sr-only">Expand</span>
@@ -98,7 +98,7 @@ export function EmployeeUtilization({ d }) {
                 >
                   <TableCell>
                     <div className="flex items-center gap-3">
-                      <Avatar name={e.name} size="lg" />
+                      <Avatar name={e.name} colorKey={e.id} size="md" />
                       <div className="flex flex-col gap-0.5">
                         <span className="font-medium">{e.name}</span>
                         <span className="text-[11px] text-ink-muted">

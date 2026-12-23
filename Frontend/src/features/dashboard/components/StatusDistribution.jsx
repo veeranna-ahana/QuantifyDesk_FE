@@ -4,12 +4,7 @@ import { Card } from "@/components/ui/Card";
 
 import { CardHeading } from "./HealthOverview";
 
-const seriesColor = (n) => `var(--color-chart-${n})`;
-
-// Recharts' default <Tooltip> renders a plain white/bordered box with no theming hook of its own
-// — replacing it with a `content` render prop gives a tooltip that actually matches the rest of
-// the app (dark rounded badge, color swatch, same style as the Work Allocation pie's tooltip on
-// Project Overview) instead of the browser/library default.
+// Themed tooltip instead of Recharts' default white box
 function StatusTooltip({ active, payload }) {
   if (!active || !payload?.length) return null;
   const item = payload[0];
@@ -17,7 +12,7 @@ function StatusTooltip({ active, payload }) {
     <div className="flex items-center gap-1.5 whitespace-nowrap rounded-md bg-ink-primary px-2.5 py-1.5 text-[11px] font-medium text-white shadow-lg">
       <span
         className="h-2 w-2 shrink-0 rounded-full"
-        style={{ backgroundColor: seriesColor(item.payload.chart) }}
+        style={{ backgroundColor: item.payload.color }}
       />
       {item.name}
       <span className="text-white/70">· {item.value}%</span>
@@ -32,7 +27,8 @@ export function StatusDistribution({ data, totalProjects }) {
         title="Project Status Distribution"
         count={`${totalProjects} Projects`}
       />
-      <div className="h-40 min-h-0 flex-1">
+      {/* Recharts makes the chart focusable; hide the browser's black focus outline on click */}
+      <div className="h-40 min-h-0 flex-1 [&_.recharts-surface]:outline-none">
         <ResponsiveContainer width="100%" height="100%">
           <PieChart>
             <Pie
@@ -48,7 +44,7 @@ export function StatusDistribution({ data, totalProjects }) {
               strokeWidth={1.5}
             >
               {data.map((d) => (
-                <Cell key={d.name} fill={seriesColor(d.chart)} />
+                <Cell key={d.name} fill={d.color} />
               ))}
             </Pie>
             <Tooltip content={<StatusTooltip />} cursor={false} />
@@ -63,7 +59,7 @@ export function StatusDistribution({ data, totalProjects }) {
           >
             <span
               className="h-2.5 w-2.5 rounded-full"
-              style={{ backgroundColor: seriesColor(d.chart) }}
+              style={{ backgroundColor: d.color }}
               aria-hidden="true"
             />
             {d.name}

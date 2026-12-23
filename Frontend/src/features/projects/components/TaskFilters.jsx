@@ -1,6 +1,5 @@
-import { Search, SlidersHorizontal } from "lucide-react";
+import { Search } from "lucide-react";
 
-import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { FilterChip } from "@/components/ui/FilterChip";
 import { FilterTabs } from "@/components/ui/FilterTabs";
@@ -9,8 +8,8 @@ import { Select } from "@/components/ui/Select";
 
 import { ProjectContextBar } from "./ProjectContextBar";
 
-/** Task Information header: title, search, milestone filter, status tabs, alert chips, bulk update. */
-export function TaskFilters({ task, projectContext, showBulk, onBulk }) {
+/** Task Information header: title, search, milestone filter, status tabs, alert chips. */
+export function TaskFilters({ task, projectContext }) {
   const {
     summary,
     alerts,
@@ -54,7 +53,7 @@ export function TaskFilters({ task, projectContext, showBulk, onBulk }) {
             leadingIcon={<Search className="h-4 w-4" />}
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            onClear={() => setSearch('')}
+            onClear={() => setSearch("")}
             wrapperClassName="w-full max-w-xs flex-1"
           />
           <Select
@@ -70,15 +69,6 @@ export function TaskFilters({ task, projectContext, showBulk, onBulk }) {
             wrapperClassName="w-48"
           />
         </div>
-        {showBulk && (
-          <Button
-            id="task-bulk-update-btn"
-            leftIcon={<SlidersHorizontal className="h-4 w-4" />}
-            onClick={onBulk}
-          >
-            Bulk Update
-          </Button>
-        )}
       </div>
 
       <div className="flex items-center gap-3 overflow-x-auto no-scrollbar py-0.5">

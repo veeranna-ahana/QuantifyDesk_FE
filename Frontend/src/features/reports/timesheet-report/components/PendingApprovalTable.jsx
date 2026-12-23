@@ -2,6 +2,7 @@ import { useEffect, useRef } from "react";
 
 import { cn } from "@/lib/cn";
 import { CategoryTag } from "./ResourceBreakdownTable";
+import { getAllocationStatus } from "../utils/allocationStatus";
 
 const thBase =
   "sticky top-0 z-[2] h-10 border-b border-line-table-head bg-surface-table-head px-3 text-[12px] font-semibold text-ink-secondary whitespace-nowrap";
@@ -9,7 +10,23 @@ const tdBase =
   "border-b border-[#F1F5F9] px-2.5 py-1.5 align-top text-[12px] whitespace-normal break-words";
 
 function formatHours(hours) {
-  return hours == null ? "—" : `${Number(hours).toFixed(1)} hrs`;
+  if (
+    hours == null ||
+    String(hours).trim() === "" ||
+    String(hours).trim() === "-"
+  ) {
+    return "—";
+  }
+  const numericHours = Number(hours);
+  return Number.isFinite(numericHours) ? `${numericHours.toFixed(1)} hrs` : "—";
+}
+
+function pendingHoursColor(row) {
+  const status = getAllocationStatus(row);
+  if (status === "missingAllocation") return "text-amber-600";
+  if (status === "underUtilized") return "text-green-600";
+  if (status === "overUtilized") return "text-red-500";
+  return "text-ink-primary";
 }
 
 export function PendingApprovalTable({ rows = [], loading = false }) {
@@ -106,7 +123,8 @@ export function PendingApprovalTable({ rows = [], loading = false }) {
                   <td
                     className={cn(
                       tdBase,
-                      "text-center font-medium text-ink-primary",
+                      "text-center font-medium",
+                      pendingHoursColor(row),
                     )}
                   >
                     {formatHours(row.pendingHours)}
@@ -119,7 +137,12 @@ export function PendingApprovalTable({ rows = [], loading = false }) {
                   >
                     {formatHours(row.totalUtilizedHours)}
                   </td>
-                  <td className={cn(tdBase, " text-center font-medium text-ink-primary")}>
+                  <td
+                    className={cn(
+                      tdBase,
+                      " text-center font-medium text-ink-primary",
+                    )}
+                  >
                     {row.teamLead || "—"}
                   </td>
                 </tr>

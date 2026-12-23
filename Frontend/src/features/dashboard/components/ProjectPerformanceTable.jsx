@@ -1,19 +1,16 @@
-import { Search } from "lucide-react";
+import { ArrowRight, Search } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 
 import { Badge } from "@/components/ui/Badge";
-import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Input } from "@/components/ui/Input";
 import { ProgressBar } from "@/components/ui/ProgressBar";
 import { Select } from "@/components/ui/Select";
 import { DataTable } from "@/components/ui/Table";
-import { statusVariant } from "@/lib/status";
+import { STATUS_FILTER_OPTIONS } from "@/lib/projectStatus";
+import { ProjectStatusBadge } from "@/features/projects/components/ProjectStatusBadge";
 
-import {
-  PROJECT_RISK_FILTERS,
-  PROJECT_STATUS_FILTERS,
-} from "../mock/mockDashboard";
+import { PROJECT_RISK_FILTERS } from "../mock/mockDashboard";
 
 const RISK_VARIANT = {
   Low: "success",
@@ -27,13 +24,23 @@ const barTone = (pct) =>
 export function ProjectPerformanceTable({ d }) {
   const navigate = useNavigate();
   const columns = [
-    { key: "name", label: "Project", className: "font-medium" },
-    { key: "code", label: "Code", className: "text-ink-secondary" },
-    { key: "tasks", label: "Tasks" },
+    {
+      key: "name",
+      label: "Project",
+      width: "w-[20%]",
+      className: "font-medium",
+    },
+    {
+      key: "code",
+      label: "Code",
+      width: "w-[15%]",
+      className: "text-ink-secondary",
+    },
+    { key: "tasks", label: "Tasks", width: "w-[7%]" },
     {
       key: "completion",
       label: "Completion",
-      className: "min-w-[160px]",
+      width: "w-[17%]",
       render: (p) => (
         <div className="flex items-center gap-2">
           <ProgressBar
@@ -47,9 +54,9 @@ export function ProjectPerformanceTable({ d }) {
     },
     {
       key: "risk",
+      width: "w-[8%]",
       label: "Risk",
-      // Risk is always null for now (PMS hasn't shipped task-level risk_category yet) — shows
-      // '—' rather than an empty badge.
+      // Risk stays null until PMS ships risk_category
       render: (p) =>
         p.risk ? (
           <Badge
@@ -65,26 +72,33 @@ export function ProjectPerformanceTable({ d }) {
     },
     {
       key: "status",
+      width: "w-[23%]",
       label: "Status",
       render: (p) => (
-        <Badge variant={statusVariant(p.status)} size="sm">
-          {p.status}
-        </Badge>
+        <ProjectStatusBadge
+          status={p.status}
+          subStatus={p.subStatus}
+          size="sm"
+        />
       ),
     },
     {
       key: "action",
+      width: "w-[10%]",
       label: "Action",
       render: (p) => (
-        <Button
-          variant="ghost"
-          size="sm"
-          // The view route is keyed by project_info_id (App.jsx's "projects/:id"), not
-          // project_code — project_code is just a display column here.
+        // Fills with the All Projects blue on hover, like the summary cards
+        <button
+          type="button"
           onClick={() => navigate(`/projects/${p.id}?tab=Project Overview`)}
+          className="group inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold text-ink-primary transition-colors duration-300 hover:bg-[color:var(--color-status-all)] hover:text-white"
         >
-          View →
-        </Button>
+          View
+          <ArrowRight
+            className="h-3.5 w-3.5 transition-transform duration-300 group-hover:translate-x-0.5"
+            aria-hidden="true"
+          />
+        </button>
       ),
     },
   ];
@@ -103,17 +117,17 @@ export function ProjectPerformanceTable({ d }) {
             leadingIcon={<Search className="h-4 w-4" />}
             value={d.projectSearch}
             onChange={(e) => d.setProjectSearch(e.target.value)}
-            onClear={() => d.setProjectSearch('')}
+            onClear={() => d.setProjectSearch("")}
             size="md"
-            wrapperClassName="w-48"
+            wrapperClassName="w-72"
           />
           <Select
             aria-label="Status"
             size="md"
-            options={PROJECT_STATUS_FILTERS}
+            options={STATUS_FILTER_OPTIONS}
             value={d.statusFilter}
             onChange={(e) => d.setStatusFilter(e.target.value)}
-            wrapperClassName="w-36"
+            wrapperClassName="w-52"
           />
           <Select
             aria-label="Risk"
@@ -129,6 +143,8 @@ export function ProjectPerformanceTable({ d }) {
         columns={columns}
         rows={rows}
         emptyMessage="No projects match your filters."
+        // Fixed column widths plus a minimum table width so the status chip never overlaps
+        className="min-w-[1000px]"
         wrapperClassName="max-h-[55vh] overflow-y-auto"
       />
     </Card>
