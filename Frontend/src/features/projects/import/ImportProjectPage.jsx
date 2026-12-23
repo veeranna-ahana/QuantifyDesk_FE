@@ -24,9 +24,7 @@ export default function ImportProjectPage() {
     );
   }
 
-  // Step 1's PMS project selection: a searchable TITLE dropdown, not a typed numeric PMS ID.
-  // Picking a title resolves it to PMS's current project_id and syncs automatically — see
-  // useImportProjectWizard's selectProjectTitle for why (PMS mints a new project_id per version).
+  // Step 1: pick a PMS project by title; it resolves to the current id and syncs
   const pmsRow = (
     <div className="flex flex-col gap-1">
       <span className="text-xs font-semibold text-ink-primary">
@@ -100,7 +98,6 @@ export default function ImportProjectPage() {
           onNext={wiz.next}
           nextLoading={wiz.saving}
           milestones={wiz.taskMilestones}
-          onMilestonesChange={wiz.setTaskMilestones}
           projectContext={{
             projectName: wiz.values.projectName,
             pmsId: wiz.pmsId,

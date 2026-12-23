@@ -1,7 +1,4 @@
-// Maps GET /api/import-project/:id's response sub-objects (task_info, effort_estimates,
-// documents) into the exact shapes TaskInfoPanel/useTaskInfo, EffortPanel/useEffortEstimate and
-// DocumentChecklist/useDocumentChecklist already expect — the same shapes mapPmsSync.js produces
-// for the Import wizard, so the View/Edit screen's tabs can reuse those components unchanged.
+// Maps the project view response (task_info, effort_estimates, documents) into UI shapes
 
 import { formatPmsDate, normalizeStatus } from "./mapPmsSync";
 import { formatProjectDate } from "./formatProjectDate";
@@ -32,8 +29,7 @@ export function mapViewToMilestones(milestones = []) {
       id: `T-${t.task_id}`,
       taskId: `T-${t.task_id}`,
       pmsTaskId: t.task_id,
-      // PMS's stable per-task id across versions — carried through so a later save still finds
-      // this task's task_info row after a version bump has changed its task_id.
+      // PMS's stable per-task id across versions
       pmsTaskUuid: t.task_uuid || null,
       pmsEmpId: t.emp_id || null,
       milestoneShort: m.milestone_name || "",
@@ -44,20 +40,12 @@ export function mapViewToMilestones(milestones = []) {
       actualStart: formatPmsDate(t.actual_start_date),
       actualEnd: formatPmsDate(t.actual_end_date),
       allocation: t.allocation ?? "—",
-      // `status` is PMS's own raw status text — "STARTED", "YET_TO_START" or "COMPLETED" (the
-      // only 3 values PMS sends) — shown as-is everywhere (Status badge, Edit Task Details,
-      // filtering, counts) and compared as-is too. No separate normalized/bucketed field: with
-      // only 3 real values, there's nothing a bucket would add — it would just be another name
-      // for the same 3 strings.
+      // PMS's raw status ("STARTED", "YET_TO_START", "COMPLETED"), shown as-is
       status: t.status || null,
       dependency: t.dependency || "",
       riskCategory: t.risk_category || "",
       remark: t.remark || "",
-      role: t.role || "",
-      taskType: t.task_type || "",
-      unit: t.unit || "",
-      // Same "Last Completed" rule as Daily Reports (one flagged task per employee — their
-      // most-recently-completed one), computed backend-side in getProjectView.
+      // Same "Last Completed" rule as Daily Reports
       isLastCompleted: Boolean(t.is_last_completed),
     }));
 

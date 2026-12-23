@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
+import { useSearchParams } from "react-router-dom";
 
 import { getProjects } from "@/features/projects/services/projectsService";
+import { MAIN_STATUS_LIST, fromSlug, toSlug } from "@/lib/projectStatus";
 import {
   selectCurrentPage,
   selectError,
@@ -12,13 +14,10 @@ import {
   setLoading,
   setProjects,
 } from "@/store/slices/projectsSlice";
-import { normalizeProjectStatus } from "../utils/mapPmsSync";
 
-/**
- * Data + filter/pagination state for the Projects list.
- * Behaviour is identical to the previous page (Redux store + getProjects service);
- * swapping the mock service for the real API only touches services/projectsService.js.
- */
+const ALL = "all";
+
+// Data + filter/pagination state for the Projects list; status filter lives in the URL (?status=)
 export function useProjects() {
   const dispatch = useDispatch();
   const loading = useSelector(selectLoading);
@@ -27,8 +26,17 @@ export function useProjects() {
   const pageSize = useSelector(selectPageSize);
   const allProjects = useSelector((s) => s.projects.projects);
 
+  const [searchParams, setSearchParams] = useSearchParams();
   const [searchQuery, setSearchQuery] = useState("");
-  const [statusFilter, setStatusFilter] = useState("all");
+
+  const statusFilter =
+    fromSlug(searchParams.get("status"), MAIN_STATUS_LIST) ?? ALL;
+
+  const setStatusFilter = (status) => {
+    const params = new URLSearchParams();
+    if (status !== ALL) params.set("status", toSlug(status));
+    setSearchParams(params, { replace: true });
+  };
 
   useEffect(() => {
     let cancelled = false;
@@ -38,9 +46,6 @@ export function useProjects() {
         const data = await getProjects();
         if (!cancelled) {
           dispatch(setProjects(data));
-          // A prior failed attempt (e.g. a stale token on first load) leaves state.projects.error
-          // set — without clearing it here on success, ProjectsTable keeps showing that old error
-          // banner forever, even once real data has loaded, since it checks `error` before `projects`.
           dispatch(setError(null));
         }
       } catch (err) {
@@ -63,10 +68,9 @@ export function useProjects() {
   }, [dispatch]);
 
   const counts = useMemo(() => {
-    const c = { all: allProjects.length };
+    const c = { [ALL]: allProjects.length };
     allProjects.forEach((p) => {
-      const bucket = normalizeProjectStatus(p.status); // "COMPLETED" → "Completed"
-      c[bucket] = (c[bucket] ?? 0) + 1;
+      if (p.status) c[p.status] = (c[p.status] ?? 0) + 1;
     });
     return c;
   }, [allProjects]);
@@ -74,12 +78,10 @@ export function useProjects() {
   const filtered = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     return allProjects.filter((p) => {
-      const okStatus =
-        statusFilter === "all" ||
-        normalizeProjectStatus(p.status) === statusFilter;
+      const okStatus = statusFilter === ALL || p.status === statusFilter;
       const okSearch =
         !q ||
-        [p.projectName, p.pmsId, p.customer].some((v) =>
+        [p.projectName, String(p.pmsId ?? ""), p.customer].some((v) =>
           v?.toLowerCase().includes(q),
         );
       return okStatus && okSearch;

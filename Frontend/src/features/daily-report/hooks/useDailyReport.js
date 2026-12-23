@@ -129,10 +129,8 @@ export function useDailyReport() {
       toCsvRow([
         "Project",
         "Task",
+        "Milestone",
         "Owner",
-        "Role",
-        "Task Type",
-        "Unit",
         "Status",
         "Planned Start",
         "Planned End",
@@ -149,10 +147,8 @@ export function useDailyReport() {
           toCsvRow([
             p.name,
             t.taskName,
+            t.milestoneName,
             t.ownerName,
-            t.role,
-            t.taskType,
-            t.unit,
             t.status,
             t.plannedStart,
             t.plannedEnd,

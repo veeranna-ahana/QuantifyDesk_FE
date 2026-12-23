@@ -50,15 +50,7 @@ export default function ProjectsPage() {
         counts={counts}
       />
 
-      {/* The table's own wrapper div sets overflow-x: auto for horizontal
-          scrolling — per the CSS overflow spec, that silently forces its
-          overflow-y from "visible" to "auto" too, making it an (unbounded,
-          non-scrolling) scroll box sitting between the sticky header and the
-          page. Sticky positioning then anchors to that inert box instead of
-          actually sticking as the page scrolls. Fix: give the table its own
-          bounded, internally-scrolling region (min-h-0 + flex-1 on the Card,
-          same pattern already used by the Timesheet Report tables) so the
-          header's sticky ancestor is this real scrolling container. */}
+      {/* Bounded scroll region so the sticky table header works */}
       <Card className="flex min-h-0 flex-1 flex-col overflow-hidden">
         <ProjectsTable
           projects={projects}

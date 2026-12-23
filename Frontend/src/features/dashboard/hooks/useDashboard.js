@@ -1,6 +1,11 @@
 import { useEffect, useMemo, useState } from "react";
 
 import api from "@/api/axios";
+import {
+  STATUS_FILTER_ALL,
+  matchesStatusFilter,
+  statusColor,
+} from "@/lib/projectStatus";
 
 const initialsOf = (name) =>
   (name || "?")
@@ -12,67 +17,33 @@ const initialsOf = (name) =>
     .toUpperCase();
 const has = (value, q) => String(value).toLowerCase().includes(q.toLowerCase());
 
-// Health Overview bar tones — same labels/tones the mock used, now driven by the real
-// `health_overview.buckets` from GET /api/import-project/dashboard/overview.
-//
-// "On Hold" added — the backend's healthBucketLabel (helpers/projectHealth.js) now matches PMS's
-// own ON_HOLD status directly instead of re-deriving it from dates/tasks. ProgressBar only
-// supports brand/success/warning/danger (components/ui/ProgressBar/ProgressBar.jsx) — "info",
-// used for "On Hold" badges elsewhere (lib/status.js), isn't one of them and would silently
-// render with no fill color. "brand" is reused here (same as In Progress/Completed) as the
-// closest valid, neutral/informational tone this component actually supports.
-const HEALTH_TONE = {
-  "On Track": "success",
-  "In Progress": "brand",
-  "At Risk": "danger",
-  Delayed: "warning",
-  "On Hold": "brand",
-  Completed: "brand",
+// Donut legend names per health bucket key (see helpers/projectHealth.js HEALTH_BUCKETS)
+const BUCKET_NAME = {
+  in_progress_on_time: "In Progress · On Time",
+  in_progress_delayed: "In Progress · Delayed",
+  on_hold: "On Hold",
+  completed_on_time: "On-Time Completion",
+  completed_delayed: "Delayed Completion",
 };
 
-// Status Distribution donut color-token index — same order/colors the mock used, now driven by
-// the real `status_distribution.buckets`.
-const DISTRIBUTION_CHART = {
-  Active: 5,
-  Completed: 2,
-  "On Hold": 7,
-  Delayed: 3,
+const EMPTY_CARDS = {
+  all_projects: 0,
+  in_progress: { total: 0, on_time: 0, delayed: 0 },
+  on_hold: { total: 0 },
+  completed: { total: 0, on_time: 0, delayed: 0 },
 };
 
-/**
- * Data + filters for the Dashboard.
- *
- * Cards / Health Overview / Status Distribution / Project Delivery Performance all come from
- * ONE real endpoint — GET /api/import-project/dashboard/overview (quantifyDashboard.controller.js)
- * — scoped to actual imported projects (project_info + live PMS + our task_info units), no mock
- * fallback. This is a DIFFERENT endpoint from the old, unrelated GET /api/dashboard (legacy
- * projects/tasks/users tables) — that one is not used here.
- *
- * Employee Utilization is now real too, from the same controller:
- *   - GET /api/import-project/dashboard/all-employees — the table (every employee with any
- *     task_info/effort_estimate assignment across imported projects; assigned days/hours are
- *     ours, logged hours come from hrms_timesheet).
- *   - GET /api/import-project/dashboard/employee/:emp_id — one employee's per-project drill-down
- *     (kpis/matrix), fetched lazily the first time a row is expanded and cached.
- * Role filter options come from the real role_task_catalog list (GET /api/import-project/roles —
- * the same one Effort Estimate/Task Info use), and each employee's `role` is taken from their
- * first project that has one tagged (task_info.role, falling back to effort_estimate.role). There
- * is still no single "designation" field anywhere, so someone tagged with different roles across
- * different projects only shows one of them here — real data, just not necessarily complete.
- * "Window"/"Available bandwidth" also have no real source yet (no capacity-calendar data) and
- * are left blank/using the UI's own default, per the user: leave hour-dependent bits as-is,
- * integrate whatever is actually available.
- */
+// Dashboard data from GET /api/import-project/dashboard/overview plus employee utilization endpoints
 export function useDashboard() {
   const [overview, setOverview] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [employeeRows, setEmployeeRows] = useState([]);
-  const [employeeDetails, setEmployeeDetails] = useState({}); // emp_id -> { kpis, matrix }
+  const [employeeDetails, setEmployeeDetails] = useState({});
   const [roleOptions, setRoleOptions] = useState(["All Roles"]);
 
   const [projectSearch, setProjectSearch] = useState("");
-  const [statusFilter, setStatusFilter] = useState("All Status");
+  const [statusFilter, setStatusFilter] = useState(STATUS_FILTER_ALL);
   const [riskFilter, setRiskFilter] = useState("All Risk");
 
   const [employeeSearch, setEmployeeSearch] = useState("");
@@ -93,29 +64,20 @@ export function useDashboard() {
       .get("/api/import-project/dashboard/all-employees")
       .then((res) => setEmployeeRows(res.data?.employees || []))
       .catch(() => setEmployeeRows([]));
-    // Same role_task_catalog list Effort Estimate/Task Info use in the Import Project wizard —
-    // not a separate hardcoded list, so it always matches what a task/effort row can actually be
-    // tagged with.
     api
       .get("/api/import-project/roles")
       .then((res) => setRoleOptions(["All Roles", ...(res.data?.roles || [])]))
       .catch(() => setRoleOptions(["All Roles"]));
   }, []);
 
-  // Fires whenever a row is expanded, fetching that employee's drill-down once and caching it.
-  // Deliberately a useEffect keyed off `expandedId` — NOT a side effect fired from inside the
-  // toggleExpanded/setExpandedId updater. Calling setState (this fetch's own setEmployeeDetails)
-  // from inside another state updater function is undefined-behavior territory in React (updater
-  // functions are supposed to be pure) — that was the original bug here: it happened to work the
-  // first time (lucky timing) but silently failed to fire for every row after, leaving the
-  // accordion open with no loading/error state ever set.
+  // Fetch drill-down in an effect, not inside a state updater
   useEffect(() => {
     if (expandedId) fetchEmployeeDetail(expandedId);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [expandedId]);
 
   const fetchEmployeeDetail = (empId) => {
-    if (employeeDetails[empId]) return; // already fetched (or currently loading/errored)
+    if (employeeDetails[empId]) return;
     setEmployeeDetails((prev) => ({ ...prev, [empId]: { loading: true } }));
     api
       .get(`/api/import-project/dashboard/employee/${empId}`)
@@ -149,12 +111,9 @@ export function useDashboard() {
             : 0;
           return {
             code: p.project_code || "—",
-            // An employee can genuinely hold more than one role on the same project (e.g. both
-            // "BE Dev" and "FE Dev") — `roles` is the real, complete list from the backend;
-            // `role` (single) is kept only as a fallback for anything still reading it.
             roles: p.roles && p.roles.length ? p.roles : p.role ? [p.role] : [],
             role: p.role || null,
-            meta: `${p.assigned_task_count} tasks · ${p.assigned_units} units`,
+            meta: `${p.assigned_task_count} tasks`,
             name: p.project_title || p.description || p.project_code || "—",
             pct,
             statusText: `${p.completed_tasks}/${p.total_tasks_in_project || 0} tasks completed`,
@@ -177,9 +136,6 @@ export function useDashboard() {
         setEmployeeDetails((prev) => ({ ...prev, [empId]: { kpis, matrix } }));
       })
       .catch((err) => {
-        // Surface the real failure instead of a silently blank accordion — this is what was
-        // happening before: a failed fetch fell back to { kpis: [], matrix: [] }, which rendered
-        // as an empty, seemingly "stuck" expanded row with no clue why.
         const message =
           err.response?.data?.message ||
           err.message ||
@@ -192,25 +148,31 @@ export function useDashboard() {
       });
   };
 
-  const cards = overview?.cards || {
-    all_projects: 0,
-    in_progress: 0,
-    completed: 0,
-    delayed: 0,
+  const rawCards = { ...EMPTY_CARDS, ...(overview?.cards || {}) };
+  const cards = {
+    allProjects: rawCards.all_projects ?? 0,
+    inProgress: {
+      total: rawCards.in_progress?.total ?? 0,
+      onTime: rawCards.in_progress?.on_time ?? 0,
+      delayed: rawCards.in_progress?.delayed ?? 0,
+    },
+    onHold: { total: rawCards.on_hold?.total ?? 0 },
+    completed: {
+      total: rawCards.completed?.total ?? 0,
+      onTime: rawCards.completed?.on_time ?? 0,
+      delayed: rawCards.completed?.delayed ?? 0,
+    },
   };
-  const kpis = {
-    totalProjects: cards.all_projects,
-    inProgress: cards.in_progress,
-    completed: cards.completed,
-    delayed: cards.delayed,
-  };
+  const kpis = { totalProjects: cards.allProjects };
 
   const health = useMemo(
     () =>
       (overview?.health_overview?.buckets || []).map((b) => ({
-        label: b.status,
+        key: b.key,
+        status: b.status,
+        subStatus: b.sub_status,
+        label: b.label,
         count: b.count,
-        tone: HEALTH_TONE[b.status] ?? "neutral",
       })),
     [overview],
   );
@@ -218,9 +180,10 @@ export function useDashboard() {
   const distribution = useMemo(
     () =>
       (overview?.status_distribution?.buckets || []).map((b) => ({
-        name: b.status,
+        name: BUCKET_NAME[b.key] ?? b.label,
         value: b.percentage,
-        chart: DISTRIBUTION_CHART[b.status] ?? 1,
+        count: b.count,
+        color: statusColor(b.status, b.sub_status),
       })),
     [overview],
   );
@@ -233,10 +196,9 @@ export function useDashboard() {
         code: p.project_code || "—",
         tasks: p.task_count ?? 0,
         completion: p.completion_percentage,
-        // Risk is always null for now (PMS hasn't shipped task-level risk_category yet — see the
-        // backend controller's comment) — shown as '—', never a guessed value.
         risk: p.risk,
         status: p.status,
+        subStatus: p.sub_status,
       })),
     [overview],
   );
@@ -248,7 +210,7 @@ export function useDashboard() {
           (!projectSearch ||
             has(p.name, projectSearch) ||
             has(p.code, projectSearch)) &&
-          (statusFilter === "All Status" || p.status === statusFilter) &&
+          matchesStatusFilter(p, statusFilter) &&
           (riskFilter === "All Risk" || p.risk === riskFilter),
       ),
     [allProjects, projectSearch, statusFilter, riskFilter],
@@ -258,12 +220,7 @@ export function useDashboard() {
     const base = employeeRows.map((u) => {
       const assignedHours = Number(u.total_assigned_hours) || 0;
       const loggedHours = Number(u.total_logged_hours) || 0;
-      // There's still no single employee "designation" field anywhere — role is per-project
-      // (task_info.role / effort_estimate.role), and a person can be tagged with different, or
-      // even MULTIPLE, roles on the same project (see the drill-down's `roles` array). `roles`
-      // here is every distinct role across every one of their projects, so the Role filter below
-      // can match an employee on ANY role they hold, not just whichever came first. `role`
-      // (singular) is kept only for display fallbacks that still expect one string.
+      // Every distinct role across the employee's projects, so the Role filter matches any of them
       const roles = [
         ...new Set(
           (u.projects || []).flatMap((p) =>
@@ -282,8 +239,6 @@ export function useDashboard() {
           .map((p) => p.project_title || p.project_code)
           .filter(Boolean),
         days: `${u.total_assigned_days ?? 0} effort days`,
-        // No capacity-calendar data yet for a date window — left blank; ProgressBar below already
-        // falls back to a neutral default when windowPct is unset, not a fabricated real value.
         window: "",
         windowPct: undefined,
         utilPct:
@@ -308,6 +263,7 @@ export function useDashboard() {
   return {
     loading,
     error,
+    cards,
     kpis,
     health,
     distribution,

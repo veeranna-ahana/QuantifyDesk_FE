@@ -122,9 +122,8 @@
 
 .submenuLink span {
   min-width: 0;
-  white-space: nowrap;   /* never wrap */
-  overflow: visible;
-  text-overflow: clip;
+  white-space: normal; /* long labels wrap inside the sidebar */
+  overflow-wrap: break-word;
   font-size: 13px;
 }
 

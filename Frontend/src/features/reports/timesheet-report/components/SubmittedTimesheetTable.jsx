@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
 
 import { cn } from "@/lib/cn";
+import { formatDateDDMMMYYYY } from "@/lib/date";
 
 const thBase =
   "sticky top-0 z-10 h-11 border-b border-line-table-head bg-surface-table-head px-3 text-[12px] font-semibold text-ink-secondary whitespace-nowrap";
@@ -46,7 +47,7 @@ export function SubmittedTimesheetTable({ rows = [], loading = false }) {
               From Date
             </th>
             <th scope="col" className={thBase}>
-               To Date
+              To Date
             </th>
             <th scope="col" className={thBase}>
               Submission Status
@@ -80,10 +81,10 @@ export function SubmittedTimesheetTable({ rows = [], loading = false }) {
                     {row.employeeName || "—"}
                   </td>
                   <td className={cn(tdBase, "text-ink-secondary")}>
-                    {row.fromDate || "—"}
+                    {formatDateDDMMMYYYY(row.fromDate)}
                   </td>
                   <td className={cn(tdBase, "text-ink-secondary")}>
-                    {row.toDate || "—"}
+                    {formatDateDDMMMYYYY(row.toDate)}
                   </td>
                   <td className={tdBase}>
                     <span

@@ -14,16 +14,7 @@ import {
 
 const TAB_IDS = DETAIL_TABS.map((t) => t.id);
 
-/**
- * State + actions for the project view / edit screen (tabs, edit mode, save).
- *
- * Each editable tab (Project Info, Task Info, Effort Details, Documents Checklist) has its own
- * Edit / Update: saveTab PUTs only that tab's section to `/api/import-project/:id` (the same
- * endpoint the Import wizard uses) — task_info is upserted per task, effort_estimate is fully
- * replaced, document_checklist is upserted per document. After a successful save, the project is
- * refetched so every tab (and Project Overview) shows exactly what's now in the DB, rather than
- * trusting an optimistic local patch.
- */
+// State + actions for the project view / edit screen (tabs, edit mode, save)
 export function useProjectDetails() {
   const { id } = useParams();
   const [searchParams] = useSearchParams();
@@ -32,15 +23,12 @@ export function useProjectDetails() {
   const [activeTab, setActiveTab] = useState(
     searchParams.get("tab") || "Project Overview",
   );
-  // Which tab is currently being edited (null = viewing). Each of the four editable tabs has its
-  // own Edit / Cancel / Update, and Update saves only that tab.
+  // Which tab is currently being edited (null = viewing)
   const [editingTab, setEditingTab] = useState(null);
   const [saving, setSaving] = useState(false);
   const [formData, setFormData] = useState(null);
 
-  // Task Info / Effort Details / Documents Checklist tabs need their own lifted state (same
-  // controlled-hook pattern as the Import wizard) so edits survive switching tabs, which
-  // unmounts each panel. Seeded from the real view API response below — no mock fallback.
+  // Lifted tab state so Effort/Document edits survive tab switches; Task Info is read-only
   const [taskMilestones, setTaskMilestones] = useState([]);
   const [effortRows, setEffortRows] = useState([]);
   const [documents, setDocuments] = useState([]);
@@ -50,9 +38,7 @@ export function useProjectDetails() {
     if (tab && TAB_IDS.includes(tab)) setActiveTab(tab);
   }, [searchParams]);
 
-  // getImportedProject returns { project_info, task_info, effort_estimates, documents,
-  // overview } — `project` here is that whole response, not just project_info, so consumers
-  // (ProjectDetailsPage, ProjectOverview) read the sub-object they need.
+  // getImportedProject returns { project_info, task_info, effort_estimates, documents, overview }
   const loadProject = async () => {
     const data = await getImportedProject(id);
     setProject(data);
@@ -62,13 +48,6 @@ export function useProjectDetails() {
     setEffortRows(baseEffortRows);
     setDocuments(mapViewToDocuments(data?.documents));
     return data;
-  };
-
-  // Task Info no longer auto-seeds Effort Estimate rows (see the Import wizard's
-  // useImportProjectWizard.js for the full rationale) — tagging a task's Role in Task Info no
-  // longer adds that task's owner as a member under that role here; members are added manually.
-  const handleTaskMilestonesChange = (next) => {
-    setTaskMilestones(next);
   };
 
   useEffect(() => {
@@ -95,8 +74,7 @@ export function useProjectDetails() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id]);
 
-  // Saves ONLY the given tab. The backend leaves any section that isn't in the body untouched,
-  // so e.g. updating Effort Details can never overwrite Task Info or the Documents Checklist.
+  // Saves ONLY the given tab
   const saveTab = async (tab, fields) => {
     const info = fields || formData;
     const payload = {};
@@ -121,23 +99,6 @@ export function useProjectDetails() {
           project?.project_info?.project_manager_emp_id ??
           null,
       };
-    } else if (tab === "Task Info") {
-      // Same shape as the Import wizard's payload (pmsTaskId / pmsEmpId from mapViewToMilestones).
-      payload.tasks = taskMilestones.flatMap((m) =>
-        (m.tasks || [])
-          .filter((t) => t.pmsTaskId)
-          .map((t) => ({
-            pms_task_id: t.pmsTaskId,
-            // PMS's stable per-task id — lets the backend re-find this row's Role/Task
-            // Type/Unit after a future PMS version bump changes pms_task_id.
-            task_uuid: t.pmsTaskUuid || null,
-            emp_id: t.pmsEmpId || null,
-            role: t.role || null,
-            task_type: t.taskType || null,
-            unit: t.unit || null,
-            // Risk Category / Remark are PMS-owned, read-only fields — never sent back.
-          })),
-      );
     } else if (tab === "Effort Details") {
       payload.effort_estimates = effortRows.map((r) => ({
         emp_id: r.empId,
@@ -170,8 +131,7 @@ export function useProjectDetails() {
     }
   };
 
-  // Cancel discards the unsaved edits (every editable tab's state is lifted here) by refetching
-  // what is currently saved on the server.
+  // Cancel discards unsaved edits by refetching the saved project
   const cancelEdit = async () => {
     setEditingTab(null);
     setFormData(null);
@@ -210,7 +170,6 @@ export function useProjectDetails() {
     saveTab,
     cancelEdit,
     taskMilestones,
-    setTaskMilestones: handleTaskMilestonesChange,
     effortRows,
     setEffortRows,
     documents,
